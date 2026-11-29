@@ -170,10 +170,18 @@ and takes the whole agent with it.
 `docs/` mirrors the structure of the Dash0 Python distribution's `docs/`, so the
 two distributions document the same topics in the same order.
 
+Every file in `docs/` is published to the Dash0 website by
+`.github/workflows/sync-docs.yml`, so write it for someone running the agent,
+not for someone changing the build, with one sentence per line. Link between
+pages as `[text](page)` or `[text](page#anchor)`, which the sync rewrites to
+website paths; a `docs/page.md` path in backticks reaches the website as dead
+text. A new file needs an entry in `.github/workflows/sync-docs/transformations.yaml`,
+or the dry run on the pull request fails.
+
 | Doc file | Authoritative source | What to check |
 |---|---|---|
-| `docs/overview.md` | `README.rst` | Description, architecture, the open decisions |
-| `docs/getting-started.md` | `README.rst` (Trying it) | The runnable commands |
+| `docs/overview.md` | `README.rst` | Description, the two delivery shapes and the changed defaults; the architecture and the open decisions stay in `README.rst` only |
+| `docs/getting-started.md` | `README.rst` (Trying it), `.github/workflows/release.yml` | The runnable commands, the release asset names, and the version in the download example |
 | `docs/configuration.md` | `custom/src/main/java/**` | Every `DASH0_*` variable and `OTEL_*` default the distro sets |
 | `docs/configuration.md` | `gradle/libs.versions.toml` | On every agent bump, that each `otel.instrumentation.*.experimental.*` name it documents still exists upstream; `MdcAttributeCaptureTest` asserts the three it recommends |
 | `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/DistroResource.java` | Attributes emitted and ordering behaviour |
