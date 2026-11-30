@@ -28,10 +28,12 @@ java -javaagent:dash0-opentelemetry-javaagent-${VERSION}.jar -jar my-application
 That is enough to instrument every supported library in the application and export traces, metrics and logs over OTLP/HTTP.
 The application needs no OpenTelemetry code and no rebuild.
 
-When you cannot change the command line, put the flag in `JAVA_TOOL_OPTIONS`, which every JVM reads at startup:
+When you cannot change the command line, put the flag in `JAVA_TOOL_OPTIONS`, which every JVM reads at startup.
+
+Use the absolute path of the jar, because a relative path is resolved from each process's working directory:
 
 ```bash
-export JAVA_TOOL_OPTIONS="-javaagent:/opt/dash0/dash0-opentelemetry-javaagent-${VERSION}.jar"
+export JAVA_TOOL_OPTIONS="-javaagent:$(pwd)/dash0-opentelemetry-javaagent-${VERSION}.jar"
 ```
 
 Every standard `OTEL_*` variable and `-Dotel.*` system property works as it does with the upstream agent.
@@ -39,7 +41,8 @@ A few of their defaults differ; see [overview](overview#defaults-that-differ-fro
 
 ## Send directly to Dash0
 
-To export directly to the Dash0 ingress instead of a local collector, use the ingress URL of your region and add an authorization header:
+To export directly to Dash0 instead of a local collector, use your organization's [OTLP endpoint](/docs/dash0/miscellaneous/glossary/endpoints) and an [auth token](/docs/dash0/miscellaneous/glossary/auth-tokens).
+The [in-app onboarding](https://app.dash0.com/onboarding) shows both.
 
 ```bash
 export DASH0_OTEL_COLLECTOR_BASE_URL=https://ingress.<region>.<cloud>.dash0.com
@@ -82,20 +85,5 @@ Set `OTEL_JAVAAGENT_ENABLED=false` to stop the agent from attaching at all.
 
 ## Supported JVMs
 
-This distribution supports every JVM the upstream agent supports, and commits to nothing beyond that.
-Upstream states Java 8 as the minimum and [runs its integration tests](https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/main/docs/supported-libraries.md#jvms-and-operating-systems) against OpenJDK and OpenJ9 at versions 8, 11, 17, 21, 25 and 27.
-
-The distribution's own classes are compiled for Java 8, so they do not raise that floor.
-Everything the distribution adds is a resource provider or a configuration customizer, and none of it manipulates bytecode, so it cannot support fewer JVMs than the agent it repackages.
-The support floor moves when upstream's does, with the agent version bump that moves it.
-
-## Build from source
-
-```bash
-git clone https://github.com/dash0hq/opentelemetry-java-distribution.git
-cd opentelemetry-java-distribution
-./gradlew build
-```
-
-This compiles, runs the unit tests, assembles both jars and runs the smoke tests, which launch a real JVM with the agent attached.
-The jars land in `agent/build/libs/` and `agentextension/build/libs/`.
+Java 8 and later, the same as the upstream agent.
+Upstream [runs its integration tests](https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/v2.33.1/docs/supported-libraries.md#jvms-and-operating-systems) on OpenJDK and OpenJ9 versions 8, 11, 17, 21, 25 and 27.

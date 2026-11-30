@@ -178,6 +178,14 @@ website paths; a `docs/page.md` path in backticks reaches the website as dead
 text. A new file needs an entry in `.github/workflows/sync-docs/transformations.yaml`,
 or the dry run on the pull request fails.
 
+Keep the pages short and plain. Say what a setting does, its default, and how to
+change it. Do not name test classes, internal classes, Gradle files or other
+repositories' source files, and do not explain how the agent works inside.
+That detail goes in `notes/`, which is not published. `notes/configuration.md`
+and `notes/resource-detection.md` hold the investigation behind the two longest
+pages, and are the place to record a new finding before shortening it for
+`docs/`.
+
 | Doc file | Authoritative source | What to check |
 |---|---|---|
 | `docs/overview.md` | `README.rst` | Description, the two delivery shapes and the changed defaults; the architecture and the open decisions stay in `README.rst` only |
