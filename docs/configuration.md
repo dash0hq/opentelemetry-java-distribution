@@ -9,6 +9,9 @@ Every `OTEL_*` variable and `-Dotel.*` system property works as it does with the
 | `DASH0_OTEL_COLLECTOR_BASE_URL` | Sets the OTLP endpoint, unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. |
 | `DASH0_DISABLE` | Set to `true` to stop all recording and export. |
 
+`DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_BOOTSTRAP_SPAN` and `DASH0_FLUSH_ON_SIGTERM_SIGINT` from the Node.js and Python distributions are not supported.
+The agent already names the service, as [resource detection](resource-detection#how-the-service-name-is-chosen) describes, and flushes on shutdown.
+
 ### `DASH0_OTEL_COLLECTOR_BASE_URL`
 
 Set it to the base URL of your collector or of the Dash0 ingress, such as `http://localhost:4318`.
