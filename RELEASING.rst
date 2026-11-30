@@ -106,7 +106,8 @@ which opens the pull request in the target repository: the
 repositories only. Two are repository secrets, as on the Python and Ruby
 distributions: ``SYNC_DOCUMENTATION_TARGET_REPOSITORY``, set to
 ``dash0hq/dash0-website``, and ``SYNC_DOCUMENTATION_TARGET_DIRECTORY``, set to
-``src/app/(core)/docs/content/dash0/opentelemetry/distributions``.
+``src/app/(core)/docs/content``, because every ``target:`` in
+``transformations.yaml`` already starts with ``dash0/opentelemetry/distributions/java/``.
 
 The workflow checks all four before it asks for a token and names any that is
 missing. Without that check a missing target repository makes the token step
