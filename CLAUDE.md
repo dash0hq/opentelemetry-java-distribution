@@ -178,14 +178,18 @@ website paths; a `docs/page.md` path in backticks reaches the website as dead
 text. A new file needs an entry in `.github/workflows/sync-docs/transformations.yaml`,
 or the dry run on the pull request fails.
 
+Keep the pages short and plain. Say what a setting does, its default, and how to
+change it. Do not name test classes, internal classes, Gradle files or other
+repositories' source files, and do not explain how the agent works inside.
+
 | Doc file | Authoritative source | What to check |
 |---|---|---|
 | `docs/overview.md` | `README.rst` | Description, the two delivery shapes and the changed defaults; the architecture and the open decisions stay in `README.rst` only |
-| `docs/getting-started.md` | `README.rst` (Trying it), `.github/workflows/release.yml` | The runnable commands, the release asset names, and the version in the download example |
+| `docs/getting-started.md` | `README.rst` (Trying it), `.github/workflows/release.yml`, `gradle/libs.versions.toml` | The runnable commands, the release asset names, the version in the download example, and on every agent bump the upstream version in the supported-JVMs link |
 | `docs/configuration.md` | `custom/src/main/java/**` | Every `DASH0_*` variable and `OTEL_*` default the distro sets |
 | `docs/configuration.md` | `gradle/libs.versions.toml` | On every agent bump, that each `otel.instrumentation.*.experimental.*` name it documents still exists upstream; `MdcAttributeCaptureTest` asserts the three it recommends |
 | `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/DistroResource.java` | Attributes emitted and ordering behaviour |
-| `docs/auto-instrumentation.md` | `gradle/libs.versions.toml` | The upstream agent version, which determines the instrumentation set |
+| `docs/auto-instrumentation.md` | `gradle/libs.versions.toml` | The upstream agent version, which determines the instrumentation set, in the text and in the supported-libraries link |
 | `docs/kubernetes-injection.md` | the Dash0 operator's `images/instrumentation/jvm` | How the agent is delivered and activated |
 
 Update the relevant doc whenever a pull request changes its authoritative source.
