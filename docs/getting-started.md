@@ -42,7 +42,6 @@ A few of their defaults differ; see [overview](overview#defaults-that-differ-fro
 ## Send directly to Dash0
 
 To export directly to Dash0 instead of a local collector, use your organization's [OTLP endpoint](/docs/dash0/miscellaneous/glossary/endpoints) and an [auth token](/docs/dash0/miscellaneous/glossary/auth-tokens).
-The [in-app onboarding](https://app.dash0.com/onboarding) shows both.
 
 ```bash
 export DASH0_OTEL_COLLECTOR_BASE_URL=https://ingress.<region>.<cloud>.dash0.com

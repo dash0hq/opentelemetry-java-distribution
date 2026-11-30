@@ -7,7 +7,7 @@ component: docs
 
 # A brief description of the change. Surround your text with quotes (\"\") if it
 # needs to start with a backtick (`).
-note: The documentation is rewritten for people running the agent
+note: Fixes the documentation writing style, mostly removing unnecessary wording
 
 # Not rendered; see .chloggen/TEMPLATE.yaml.
 issues: [1]

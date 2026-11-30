@@ -1,10 +1,6 @@
 # Configuration
 
-The distribution reads two Dash0 environment variables and changes three standard defaults.
-Every other `OTEL_*` variable and `-Dotel.*` system property works as it does with the upstream agent, which [upstream's configuration reference](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) documents.
-
-This page covers configuration from environment variables and system properties first.
-A host with a declarative configuration file behaves differently, and the [declarative configuration](#declarative-configuration) section covers it.
+Every `OTEL_*` variable and `-Dotel.*` system property works as it does with the upstream agent, which [upstream's configuration reference](https://opentelemetry.io/docs/zero-code/java/agent/configuration/) documents.
 
 ## Dash0 environment variables
 
@@ -18,32 +14,19 @@ A host with a declarative configuration file behaves differently, and the [decla
 Set it to the base URL of your collector or of the Dash0 ingress, such as `http://localhost:4318`.
 The agent appends `/v1/traces`, `/v1/metrics` and `/v1/logs` itself, and a trailing slash in the value is removed.
 
-It is a default, so `OTEL_EXPORTER_OTLP_ENDPOINT` on the workload wins over it.
+It is a default, so `OTEL_EXPORTER_OTLP_ENDPOINT` on the workload overrides it.
 That lets you set one endpoint for a whole host and still send a single workload somewhere else.
-To send one signal to a different place, set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or one of its siblings, which also win over it.
+To send one signal to a different place, set `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or one of its siblings, which also override it.
 
 ### `DASH0_DISABLE`
 
 Set `DASH0_DISABLE=true` to turn the SDK into a no-op.
 The agent still attaches, but nothing is recorded or exported.
-It wins over `OTEL_SDK_DISABLED=false`.
+It overrides `OTEL_SDK_DISABLED=false`.
 
 Only the value `true` counts, in any case and with surrounding spaces ignored.
-`1`, `yes` and `on` leave the distribution enabled.
 
 To stop the agent from attaching at all, set `OTEL_JAVAAGENT_ENABLED=false` instead.
-
-The Python and Ruby distributions treat both variables the same way.
-
-### Dash0 variables this distribution does not read
-
-The Python and Node.js distributions read three more variables that have no effect here.
-
-| Variable | What to use instead |
-|---|---|
-| `DASH0_AUTOMATIC_SERVICE_NAME` | Nothing. The agent detects `service.name` by default, as [resource detection](resource-detection#how-the-service-name-is-chosen) describes. |
-| `DASH0_FLUSH_ON_SIGTERM_SIGINT` | Nothing. The agent flushes in a JVM shutdown hook. |
-| `DASH0_BOOTSTRAP_SPAN` | No equivalent. |
 
 ## Changed defaults
 
@@ -64,9 +47,8 @@ Under the upstream default, a request that arrives with a `traceparent` header w
 The caller that sets that flag is often outside your control.
 Dash0 samples whole traces after ingestion, with [SignalControl](/docs/dash0/telemetry/signal-control/sample-traces), and a sampler in your process drops spans before they get there.
 
-Recording everything costs CPU in the process and bandwidth to your collector.
-Reduce the volume with SignalControl or with a sampling processor in your collector.
-To sample in the process anyway, set the sampler yourself:
+The volume recorded can be reduced with SignalControl or with a sampling processor in your collector.
+To sample in the process anyway:
 
 ```bash
 export OTEL_TRACES_SAMPLER=parentbased_traceidratio
@@ -78,7 +60,7 @@ export OTEL_TRACES_SAMPLER_ARG=0.1
 Outgoing requests carry an AWS `X-Amzn-Trace-Id` header as well as the W3C `traceparent` header.
 This keeps one trace across an AWS Application Load Balancer, which reads and writes `X-Amzn-Trace-Id`.
 
-When an incoming request carries both headers, the `X-Amzn-Trace-Id` context wins.
+When an incoming request carries both headers, the `X-Amzn-Trace-Id` context overrides.
 That can attach your span to the wrong parent when a proxy in front of you writes a new `traceparent` but forwards an older `X-Amzn-Trace-Id` unchanged.
 AWS services with X-Ray active tracing, such as API Gateway, can cause the same thing.
 If you see spans parented to the wrong service, go back to `traceparent` alone:
@@ -149,7 +131,6 @@ export OTEL_INSTRUMENTATION_LOGBACK_APPENDER_EXPERIMENTAL_MDC_ATTRIBUTES_INCLUDE
 
 A log record keeps at most 128 attributes, set by `OTEL_ATTRIBUTE_COUNT_LIMIT`, and drops the rest without a warning.
 On Log4j 2.17 and later the MDC entries are added first, so a large MDC can push out `exception.type`, `exception.message` and `exception.stacktrace`.
-If your MDC can hold more than about a hundred entries, use an include list.
 
 The older variables ending in `_EXPERIMENTAL_CAPTURE_MDC_ATTRIBUTES` take a list of keys, not `true`.
 Setting one to `true` captures only a key named `true`.
@@ -204,7 +185,6 @@ tracer_provider:
 
 When `OTEL_EXPORTER_OTLP_ENDPOINT` is set, the distribution leaves every endpoint as the file wrote it.
 The SDK does not read `OTEL_EXPORTER_OTLP_ENDPOINT` under a file, so it only takes effect if the file uses it, as in `${OTEL_EXPORTER_OTLP_ENDPOINT}/v1/traces`.
-The file the Dash0 Linux packages install does this.
 
 ### What a file does not read
 
@@ -246,12 +226,3 @@ resource:
 ```
 
 The filter applies to detected attributes only, so the Dash0 attributes and anything in `resource.attributes` are kept.
-
-### Other notes
-
-The Python, Ruby and Node.js distributions name a `dash0_distribution` detector in their files.
-The Java distribution has no such detector, and naming it stops the agent from starting.
-Leave it out, and the Dash0 attributes are added anyway.
-
-The agent logs `Configuration file_format '1.0' does not exactly match expected version '1.2'` for a file that declares `1.0`.
-You can ignore it.
