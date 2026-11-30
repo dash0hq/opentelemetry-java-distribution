@@ -9,7 +9,7 @@ common:
 
   - description: Rewrite relative cross-references between distribution docs to absolute website paths.
     type: replace-regex
-    find: '\]\(([a-z][a-z0-9-]*)\)'
+    find: '\]\(([a-z][a-z0-9-]*(?:#[a-z0-9-]+)?)\)'
     replace: '](/docs/dash0/opentelemetry/distributions/java/\1)'
     required: false
 
@@ -23,21 +23,35 @@ files:
     target: dash0/opentelemetry/distributions/java/overview.md
     title: About the Dash0 OpenTelemetry Java Distribution
     description: 'Overview of the Dash0 OpenTelemetry distribution for Java: the upstream Java agent repackaged with Dash0 resource attributes and configuration, shipped as a single -javaagent jar.'
+    tags:
+      - java
+      - auto-instrumentation
+      - opentelemetry-instrumentation
 
   - source: docs/getting-started.md
     target: dash0/opentelemetry/distributions/java/getting-started.md
     title: Getting Started
-    description: Attach the Dash0 OpenTelemetry Java agent to a JVM and send your first traces, metrics, and logs, including which JVM versions are supported.
+    description: Download the Dash0 OpenTelemetry Java agent, attach it to a JVM, and send your first traces, metrics, and logs, including which JVM versions are supported.
+    tags:
+      - java
+      - auto-instrumentation
+      - opentelemetry-instrumentation
 
   - source: docs/configuration.md
     target: dash0/opentelemetry/distributions/java/configuration.md
     title: Configuration
     description: The Dash0-specific environment variables for the Java distribution, how they interact with the standard OTEL_ variables, and what declarative configuration currently does.
+    tags:
+      - java
 
   - source: docs/auto-instrumentation.md
     target: dash0/opentelemetry/distributions/java/auto-instrumentation.md
     title: Auto-instrumentation
     description: The Java libraries and frameworks instrumented automatically, which come unchanged from the pinned upstream OpenTelemetry Java agent.
+    tags:
+      - java
+      - auto-instrumentation
+      - opentelemetry-instrumentation
 
   - source: docs/resource-detection.md
     target: dash0/opentelemetry/distributions/java/resource-detection.md
@@ -48,6 +62,11 @@ files:
     target: dash0/opentelemetry/distributions/java/kubernetes-injection.md
     title: Kubernetes Injection
     description: How JVM workloads are instrumented under the Dash0 operator through the OpenTelemetry injector and JAVA_TOOL_OPTIONS, and what wiring this distribution in would involve.
+    tags:
+      - java
+      - kubernetes
+      - auto-instrumentation
+      - opentelemetry-instrumentation
 
 coverage:
   include:
