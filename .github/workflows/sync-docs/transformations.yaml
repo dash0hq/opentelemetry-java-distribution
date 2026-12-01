@@ -57,6 +57,8 @@ files:
     target: dash0/opentelemetry/distributions/java/resource-detection.md
     title: Resource Detection
     description: The resource attributes the Java distribution contributes, how they are ordered against the upstream agent's own, and which detectors it deliberately does not ship.
+    tags:
+      - java
 
   - source: docs/kubernetes-injection.md
     target: dash0/opentelemetry/distributions/java/kubernetes-injection.md
