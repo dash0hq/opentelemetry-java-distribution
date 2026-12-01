@@ -42,11 +42,9 @@ It reads two Dash0 environment variables.
 Read this before you replace the upstream agent with this distribution.
 Three standard defaults are changed:
 
-| Variable | This distribution | Upstream |
-|---|---|---|
-| `OTEL_TRACES_SAMPLER` | `always_on` | `parentbased_always_on` |
-| `OTEL_PROPAGATORS` | `tracecontext,baggage,xray` | `tracecontext,baggage` |
-| `OTEL_SEMCONV_STABILITY_OPT_IN` | `database,code,rpc,messaging` | unset |
+- `OTEL_TRACES_SAMPLER` is `always_on`. Upstream uses `parentbased_always_on`.
+- `OTEL_PROPAGATORS` is `tracecontext,baggage,xray`. Upstream uses `tracecontext,baggage`.
+- `OTEL_SEMCONV_STABILITY_OPT_IN` is `database,code,rpc,messaging`. Upstream leaves it unset.
 
 The propagator list adds an `X-Amzn-Trace-Id` header to every outgoing request.
 The semantic convention opt-in renames attributes on database, code, RPC and messaging spans, so dashboards and queries written against the upstream agent's attribute names need updating.
@@ -68,4 +66,4 @@ See [declarative configuration](configuration#declarative-configuration) for the
 ## Kubernetes
 
 The Dash0 operator currently instruments JVM workloads with the stock upstream agent, not with this distribution.
-[Kubernetes injection](kubernetes-injection) describes how that works today.
+[Kubernetes injection](kubernetes-injection) shows how to use this distribution in a pod the operator does not instrument.

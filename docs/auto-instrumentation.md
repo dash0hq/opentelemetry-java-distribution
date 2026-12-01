@@ -1,6 +1,7 @@
 # Auto-instrumentation
 
-This distribution instruments the same libraries as the upstream OpenTelemetry Java agent.
+This distribution instruments the same libraries as the upstream OpenTelemetry Java agent 2.33.1, which it bundles unchanged.
+See [upstream's list of supported libraries](https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/v2.33.1/docs/supported-libraries.md) for that version.
 
 ## Enabling and disabling
 

@@ -33,11 +33,9 @@ To stop the agent from attaching at all, set `OTEL_JAVAAGENT_ENABLED=false` inst
 
 ## Changed defaults
 
-| Variable | This distribution | Upstream |
-|---|---|---|
-| `OTEL_TRACES_SAMPLER` | `always_on` | `parentbased_always_on` |
-| `OTEL_PROPAGATORS` | `tracecontext,baggage,xray` | `tracecontext,baggage` |
-| `OTEL_SEMCONV_STABILITY_OPT_IN` | `database,code,rpc,messaging` | unset |
+- `OTEL_TRACES_SAMPLER` is `always_on`. Upstream uses `parentbased_always_on`.
+- `OTEL_PROPAGATORS` is `tracecontext,baggage,xray`. Upstream uses `tracecontext,baggage`.
+- `OTEL_SEMCONV_STABILITY_OPT_IN` is `database,code,rpc,messaging`. Upstream leaves it unset.
 
 Each one is a default.
 Setting the variable or the matching `-Dotel.*` system property on the workload replaces it.
