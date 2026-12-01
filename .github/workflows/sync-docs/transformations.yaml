@@ -74,7 +74,7 @@ coverage:
 
 nav:
   target: dash0/opentelemetry/distributions/java/nav.json
-  order: 68
+  order: 80
   id: opentelemetry-java-distribution
   parentPath: Dash0 Distributions
   title: Java
