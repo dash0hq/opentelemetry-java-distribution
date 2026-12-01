@@ -13,6 +13,6 @@ The upstream settings work unchanged:
 | Disable all by default | `OTEL_INSTRUMENTATION_COMMON_DEFAULT_ENABLED=false` |
 | Disable the agent entirely | `OTEL_JAVAAGENT_ENABLED=false` |
 
-`<NAME>` is the instrumentation's name in [upstream's instrumentation list](https://github.com/open-telemetry/opentelemetry-java-instrumentation/blob/v2.33.1/docs/instrumentation-list.yaml), in upper case with hyphens replaced by underscores, so `OTEL_INSTRUMENTATION_JDBC_ENABLED=false` turns off JDBC.
+Find `<NAME>` in upstream's [list of instrumentation names](https://opentelemetry.io/docs/zero-code/java/agent/disable/#suppressing-specific-agent-instrumentation). For example, `OTEL_INSTRUMENTATION_JDBC_ENABLED=false` turns off JDBC.
 
 To enable only certain instrumentations, disable all by default and then set `OTEL_INSTRUMENTATION_<NAME>_ENABLED=true` for each one you want.
