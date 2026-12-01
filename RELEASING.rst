@@ -212,18 +212,23 @@ The documentation sync
 once the release is published, so a release syncs the docs without anyone
 asking it to.
 
-A real sync needs two repository secrets that do not exist on this
-repository: ``SYNC_DOCUMENTATION_TARGET_REPOSITORY`` and
-``SYNC_DOCUMENTATION_TARGET_DIRECTORY``. The pull request in the target
-repository is opened with a token of the GitHub App "Dash0 Docs Sync", minted
-from the ``DOCS_SYNC_APP_CLIENT_ID`` organization variable and the
-``DOCS_SYNC_APP_PRIVATE_KEY`` organization secret, which this repository can
-already access. They are repository-level secrets on
-the Ruby distribution, not organisation-level, so someone with administrator
-access has to create them here. Until they exist, the sync job fails on every
-release. The sync job runs after the publish step, so the release itself is
-already published and complete when the sync fails, and the failure is
-repaired by running the sync again from the Actions tab.
+A real sync needs four values. Two belong to the GitHub App "Dash0 Docs Sync",
+which opens the pull request in the target repository: the
+``DOCS_SYNC_APP_CLIENT_ID`` organization variable and the
+``DOCS_SYNC_APP_PRIVATE_KEY`` organization secret, which is shared with selected
+repositories only. Two are repository secrets, as on the Python and Ruby
+distributions: ``SYNC_DOCUMENTATION_TARGET_REPOSITORY``, set to
+``dash0hq/dash0-website``, and ``SYNC_DOCUMENTATION_TARGET_DIRECTORY``, set to
+``src/app/(core)/docs/content``, because every ``target:`` in
+``transformations.yaml`` already starts with ``dash0/opentelemetry/distributions/java/``.
+
+The workflow checks all four before it asks for a token and names any that is
+missing. Without that check a missing target repository makes the token step
+ask for an installation on this repository instead, which fails with a bare
+``Not Found`` from the GitHub API; that is how the syncs for 0.2.0 and 0.3.0
+failed. The sync job runs after the publish step, so the release itself is
+already published and complete when the sync fails, and the failure is repaired
+by running the sync again from the Actions tab with ``dry-run`` unticked.
 
 The sync also runs in dry-run mode on any pull request touching ``docs/``.
 Dry-run mode needs no credentials and checks that every file under ``docs/``

@@ -111,7 +111,19 @@ does less than it should.
     during startup. Check how a setting is read before defaulting it; upstream
     documents the same restriction for `otel.semconv-stability.preview`.
 
-The smoke tests in `smoke-tests/` exist specifically to catch all eleven. They
+12. **What a configuration file's endpoint looks like once it is parsed.**
+    `DeclarativeConfiguration.parse` substitutes environment variables while it
+    loads the YAML, so a customizer never sees the `${...}` text. The file the
+    Dash0 Linux package installs writes
+    `${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4318}/v1/traces`, which
+    reaches `Dash0DeclarativeConfigurationCustomizerProvider` as the literal
+    specification default rather than as an absent `endpoint`. A customizer
+    that only fills an absent one leaves every JVM on the host exporting to
+    localhost while `DASH0_OTEL_COLLECTOR_BASE_URL` is set and nothing is
+    logged. `default-config-file-interpolated-otlp.yaml` is the fixture that
+    writes an endpoint the way the packaged file writes it.
+
+The smoke tests in `smoke-tests/` exist specifically to catch all twelve. They
 assert on the shape of the built jars and on what a real instrumented JVM
 exports. Treat a smoke-test failure as a real defect, never as a flaky test.
 
@@ -128,6 +140,7 @@ What guards what:
 | 9, declarative configuration | `DeclarativeConfigurationTest`, `Dash0DeclarativeConfigurationCustomizerProviderTest` |
 | 10, the order the default configuration file is picked in | `DefaultConfigurationFileTest`, `Dash0DefaultConfigurationFileProviderTest` |
 | 11, a setting read outside `ConfigProperties` | `Dash0ConfigurationTest` |
+| 12, an endpoint the interpolation already resolved | `DefaultConfigurationFileTest`, `Dash0DeclarativeConfigurationCustomizerProviderTest` |
 | Any of them, through the extension rather than the agent | `ExtensionRuntimeTest`, `DeclarativeConfigurationTest`, `DefaultConfigurationFileTest` |
 | Export actually leaving the process | `examples/dash0-distro-java/verify.sh` |
 
@@ -157,14 +170,26 @@ and takes the whole agent with it.
 `docs/` mirrors the structure of the Dash0 Python distribution's `docs/`, so the
 two distributions document the same topics in the same order.
 
+Every file in `docs/` is published to the Dash0 website by
+`.github/workflows/sync-docs.yml`, so write it for someone running the agent,
+not for someone changing the build, with one sentence per line. Link between
+pages as `[text](page)` or `[text](page#anchor)`, which the sync rewrites to
+website paths; a `docs/page.md` path in backticks reaches the website as dead
+text. A new file needs an entry in `.github/workflows/sync-docs/transformations.yaml`,
+or the dry run on the pull request fails.
+
+Keep the pages short and plain. Say what a setting does, its default, and how to
+change it. Do not name test classes, internal classes, Gradle files or other
+repositories' source files, and do not explain how the agent works inside.
+
 | Doc file | Authoritative source | What to check |
 |---|---|---|
-| `docs/overview.md` | `README.rst` | Description, architecture, the open decisions |
-| `docs/getting-started.md` | `README.rst` (Trying it) | The runnable commands |
+| `docs/overview.md` | `README.rst` | Description, the two delivery shapes and the changed defaults; the architecture and the open decisions stay in `README.rst` only |
+| `docs/getting-started.md` | `README.rst` (Trying it), `.github/workflows/release.yml`, `gradle/libs.versions.toml` | The runnable commands, the release asset names, the version in the download example, and on every agent bump the upstream version in the supported-JVMs link |
 | `docs/configuration.md` | `custom/src/main/java/**` | Every `DASH0_*` variable and `OTEL_*` default the distro sets |
 | `docs/configuration.md` | `gradle/libs.versions.toml` | On every agent bump, that each `otel.instrumentation.*.experimental.*` name it documents still exists upstream; `MdcAttributeCaptureTest` asserts the three it recommends |
 | `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/DistroResource.java` | Attributes emitted and ordering behaviour |
-| `docs/auto-instrumentation.md` | `gradle/libs.versions.toml` | The upstream agent version, which determines the instrumentation set |
+| `docs/auto-instrumentation.md` | `gradle/libs.versions.toml` | The upstream agent version, which determines the instrumentation set, in the text and in the supported-libraries link |
 | `docs/kubernetes-injection.md` | the Dash0 operator's `images/instrumentation/jvm` | How the agent is delivered and activated |
 
 Update the relevant doc whenever a pull request changes its authoritative source.
