@@ -46,6 +46,8 @@ The first of these that gives a name wins:
 4. The file name of that jar, without `.jar`.
 5. Otherwise, `unknown_service:java`.
 
+With a [configuration file](#under-a-configuration-file) that reads `OTEL_RESOURCE_ATTRIBUTES` through `attributes_list`, a `service.name` in `OTEL_RESOURCE_ATTRIBUTES` wins over `OTEL_SERVICE_NAME`, because the agent applies `attributes_list` after every detector.
+
 | How the JVM is started | `service.name` |
 |---|---|
 | `java -cp …` with nothing else set | `unknown_service:java` |
@@ -127,7 +129,7 @@ In a pod the operator does not instrument, set them yourself the same way, for e
 When a [declarative configuration file](configuration#declarative-configuration) configures the SDK, none of the detectors above run and the `OTEL_RESOURCE_PROVIDERS_*` toggles have no effect.
 These run instead:
 
-- the detectors the file names under `resource.detection/development`
+- the detectors the file names under `resource.detection/development`, from the table below
 - `host`, `process` and `service`, which the distribution adds when the file does not name them
 - the agent's own detector for `telemetry.distro.*`, whose values the Dash0 ones replace
 
@@ -137,5 +139,38 @@ The attributes differ from the ones above in three ways:
 - The `process` detector does not add `process.command_args`.
 - `container.id` is added only when the file names the `container` detector.
 
+| Detector | Attributes |
+|---|---|
+| `host` | `host.name`, `host.arch`, `host.id` and the `os.*` attributes |
+| `process` | `process.pid`, `process.executable.path` and the `process.runtime.*` attributes |
+| `service` | `service.instance.id`, and `service.name` from `OTEL_SERVICE_NAME` |
+| `jar` | `service.name` from the name of the jar passed to `java -jar` |
+| `manifest` | `service.name` and `service.version` from the jar manifest |
+| `spring` | `service.name` and `service.version` from Spring Boot |
+| `container` | `container.id` |
+
+A later detector in the list overwrites an earlier one.
+List `service` after `jar`, `manifest` and `spring`, so that `OTEL_SERVICE_NAME` wins when it is set.
+Without `jar`, `manifest` and `spring`, a JVM that sets no `OTEL_SERVICE_NAME` reports `unknown_service:java`.
+
+The distribution has no detector with a `dash0_` name.
+A detector name the agent does not know stops it from starting.
+
 `OTEL_RESOURCE_ATTRIBUTES` applies only when the file refers to it, as the file from the Dash0 Linux packages does.
 Values from the package's `dash0-resource-attributes.properties` win over detected values in this mode.
+
+`host.id` is the contents of `/etc/machine-id`.
+To leave it out, add it to `resource.detection/development.attributes.excluded`.
+`OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` and `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` have no effect under a configuration file either.
+
+## Your own attributes
+
+Add attributes with `OTEL_RESOURCE_ATTRIBUTES`, as comma-separated `key=value` pairs.
+A configuration file reads it only through `attributes_list`:
+
+```yaml
+resource:
+  attributes_list: ${OTEL_RESOURCE_ATTRIBUTES:-}
+```
+
+To drop a detected attribute under a configuration file, add a glob pattern matching its name to `resource.detection/development.attributes.excluded`.
