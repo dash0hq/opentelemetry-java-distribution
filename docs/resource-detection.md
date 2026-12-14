@@ -31,6 +31,8 @@ If you set the same name with `OTEL_RESOURCE_ATTRIBUTES`, your value wins.
 | `service.instance.id` | a random ID per process |
 | `service.name`, `service.version` | see below |
 
+On AWS the distribution adds the `cloud.*` attributes and more, as [AWS](#aws) describes.
+
 `process.command_args` contains the full command line.
 The agent masks the values of system properties with names like `password`, so `-Dpassword=hunter2` is exported as `-Dpassword=***`.
 
@@ -64,6 +66,52 @@ Set `OTEL_SERVICE_NAME` for those workloads.
 
 `service.version` comes from `build.version` in a Spring Boot `META-INF/build-info.properties`, or else from `Implementation-Version` in the jar manifest.
 
+## AWS
+
+The distribution detects AWS resources with a detector of its own, named `dash0_aws`.
+It is on by default.
+Set `DASH0_AWS_RESOURCE_DETECTION=false` to turn it off.
+
+It decides the platform from local files and environment variables, in this order, and stops at the first match:
+
+1. Kubernetes, EKS included: it adds nothing. On EKS the Dash0 operator sets the AWS attributes.
+2. Lambda: it adds nothing. The upstream Lambda detector covers Lambda, as [cloud detectors](#cloud-detectors) describes.
+3. ECS, when `ECS_CONTAINER_METADATA_URI_V4` is set.
+4. EC2, from the files in `/sys/class/dmi/id`.
+
+Off AWS it reads a few files and makes no network call.
+
+| Attribute | On EC2 | On ECS |
+|---|---|---|
+| `cloud.provider` | `aws` | `aws` |
+| `cloud.platform` | `aws_ec2` | `aws_ecs` |
+| `cloud.region`, `cloud.availability_zone`, `cloud.account.id` | the instance's | the task's |
+| `cloud.resource_id` | the instance ARN | the container ARN |
+| `host.id`, `host.type` | the instance ID and type | the same, on ECS on EC2 only |
+| `host.image.id`, `host.name` | the AMI ID and the instance's hostname | |
+| `aws.ecs.cluster.arn`, `aws.ecs.container.arn`, `aws.ecs.launchtype` | | the task's |
+| `aws.ecs.task.arn`, `aws.ecs.task.id`, `aws.ecs.task.family`, `aws.ecs.task.revision` | | the task's |
+| `aws.ecs.service.name` | | the ECS service that started the task, if any |
+| `container.id`, `container.name`, `container.image.id`, `container.image.name`, `container.image.tags` | | the container's |
+| `aws.log.group.names`, `aws.log.group.arns`, `aws.log.stream.names`, `aws.log.stream.arns` | | the CloudWatch log group and stream, when the container logs with `awslogs` |
+
+`aws.ecs.service.name` is not in the OpenTelemetry semantic conventions yet.
+
+On EC2 the attributes come from the DMI files and from `/run/cloud-init/instance-data.json`.
+In a container, or on an image without cloud-init, that file is missing, so the agent asks the instance metadata service (IMDSv2) for the rest.
+On ECS the agent asks the task metadata endpoint.
+Either way it makes the calls while the JVM starts, and gives up after 1 second.
+If the calls fail, the attributes the files gave are kept, which on ECS are only `cloud.provider` and `cloud.platform`.
+Set `AWS_EC2_METADATA_DISABLED=true` to keep the agent from calling the instance metadata service, and `AWS_EC2_METADATA_SERVICE_ENDPOINT` to change its address.
+
+Its values replace those of the detectors above, so on EC2 `host.id` is the instance ID and `host.name` is the instance's hostname.
+Values you set with `OTEL_RESOURCE_ATTRIBUTES` win over it.
+
+While it is on, the upstream EC2, ECS and EKS detectors stay off, even with `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true` or when `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` names them, and the agent logs a warning that names `DASH0_AWS_RESOURCE_DETECTION`.
+The upstream Lambda and Elastic Beanstalk detectors still follow `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED`.
+On Elastic Beanstalk, `cloud.platform` is `aws_ec2`, and the other Beanstalk attributes stay.
+`OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` runs only the detectors it names, so with it `dash0_aws` runs only in place of an upstream EC2, ECS or EKS detector the list names.
+
 ## Cloud detectors
 
 The cloud detectors are off by default, as they are in the upstream agent.
@@ -71,7 +119,7 @@ Turn on the group for the cloud a workload runs on:
 
 | Variable | Detectors |
 |---|---|
-| `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true` | EC2, ECS, EKS, Elastic Beanstalk, Lambda |
+| `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true` | Elastic Beanstalk, Lambda, and with `DASH0_AWS_RESOURCE_DETECTION=false` also EC2, ECS and EKS |
 | `OTEL_RESOURCE_PROVIDERS_AZURE_ENABLED=true` | Azure VM, App Service, Functions |
 | `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` | Google Cloud, including GCE, GKE, Cloud Run, Cloud Functions and App Engine |
 | `OTEL_RESOURCE_PROVIDERS_CLOUDFOUNDRY_ENABLED=true` | Cloud Foundry |
@@ -86,6 +134,7 @@ The other detectors only read environment variables or local files.
 
 Only one of the AWS, Azure and Google Cloud detectors applies per process.
 The first one that finds its cloud sets the `cloud.*` attributes, and the others are skipped.
+[`dash0_aws`](#aws) runs after them all, and adds nothing off AWS.
 
 On Azure App Service and Azure Functions, the `azure` group sets `service.name` from `WEBSITE_SITE_NAME`.
 That replaces a name the JVM would otherwise get from Spring, the manifest or the jar file.
@@ -93,9 +142,10 @@ That replaces a name the JVM would otherwise get from Spring, the manifest or th
 
 ### Turning on part of a group
 
-To use the ECS, Beanstalk and Lambda detectors without the EC2 metadata call, turn the group on and disable the EC2 detector:
+With `DASH0_AWS_RESOURCE_DETECTION=false`, to use the upstream ECS, Beanstalk and Lambda detectors without the EC2 metadata call, turn the group on and disable the EC2 detector:
 
 ```bash
+export DASH0_AWS_RESOURCE_DETECTION=false
 export OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true
 export OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS=io.opentelemetry.contrib.aws.resource.Ec2ResourceProvider
 ```
@@ -109,8 +159,9 @@ It runs only the detectors it names and switches off all others, including the o
 
 ## `host.id`
 
-`host.id` is off by default.
+`host.id` is off by default, except on EC2 and ECS on EC2, where [`dash0_aws`](#aws) sets it to the instance ID.
 Turn it on with `OTEL_RESOURCE_PROVIDERS_HOST_ID_ENABLED=true`.
+That changes nothing where `dash0_aws` already set it.
 
 On Linux it is read from `/etc/machine-id`.
 That suits a host where a Dash0 Linux package installed the agent.
@@ -131,6 +182,7 @@ These run instead:
 
 - the detectors the file names under `resource.detection/development`, from the table below
 - `host`, `process` and `service`, which the distribution adds when the file does not name them
+- `dash0_aws`, which the distribution adds after every other detector when the file does not name it
 - the agent's own detector for `telemetry.distro.*`, whose values the Dash0 ones replace
 
 The attributes differ from the ones above in three ways:
@@ -148,12 +200,17 @@ The attributes differ from the ones above in three ways:
 | `manifest` | `service.name` and `service.version` from the jar manifest |
 | `spring` | `service.name` and `service.version` from Spring Boot |
 | `container` | `container.id` |
+| `dash0_aws` | the [AWS](#aws) attributes |
+| `dash0_aws_lambda` | the attributes of the upstream Lambda detector |
+| `dash0_aws_beanstalk` | the attributes of the upstream Elastic Beanstalk detector |
 
 A later detector in the list overwrites an earlier one.
 List `service` after `jar`, `manifest` and `spring`, so that `OTEL_SERVICE_NAME` wins when it is set.
 Without `jar`, `manifest` and `spring`, a JVM that sets no `OTEL_SERVICE_NAME` reports `unknown_service:java`.
 
-The distribution has no detector with a `dash0_` name.
+The upstream `aws` detector runs the EC2, ECS, EKS, Elastic Beanstalk and Lambda detectors together.
+When a file names it, the distribution puts `dash0_aws_beanstalk` and `dash0_aws_lambda` in its place, adds `dash0_aws` at the end, and logs a warning.
+With `DASH0_AWS_RESOURCE_DETECTION=false`, it leaves `aws` as the file wrote it, and removes `dash0_aws` if the file names it, with a warning.
 A detector name the agent does not know stops it from starting.
 
 `OTEL_RESOURCE_ATTRIBUTES` applies only when the file refers to it, as the file from the Dash0 Linux packages does.
