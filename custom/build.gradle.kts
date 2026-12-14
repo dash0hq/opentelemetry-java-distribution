@@ -61,6 +61,7 @@ tasks.named<ProcessResources>("processResources") {
 }
 
 tasks.withType<Test>().configureEach {
+  inputs.dir("src/test/fixtures")
   environment("DASH0_DISABLE", "false")
   environment("OTEL_CONFIG_FILE", "")
   environment("OTEL_SDK_DISABLED", "false")
