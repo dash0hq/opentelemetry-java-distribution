@@ -21,6 +21,9 @@ dependencies {
   compileOnly(libs.opentelemetrySdkDeclarativeConfig)
   compileOnly(libs.opentelemetryJavaagentExtensionApi)
   compileOnly(libs.opentelemetryInstrumentationApi)
+  // Only for the Lambda and Beanstalk detectors that stand in for upstream's aws detector in a
+  // configuration file; dash0_aws itself does not use it.
+  compileOnly(libs.opentelemetryAwsResources)
 
   compileOnly(libs.autoServiceAnnotations)
   annotationProcessor(libs.autoServiceProcessor)
@@ -32,6 +35,7 @@ dependencies {
   // The agent already bundles the X-Ray propagator, so it is only a test dependency here.
   testImplementation(libs.opentelemetrySdkAutoconfigure)
   testImplementation(libs.opentelemetryAwsXrayPropagator)
+  testImplementation(libs.opentelemetryAwsResources)
   // The tests read DistroResourceProvider, which carries @AutoService, so the
   // annotation has to be resolvable when compiling them even though it is
   // compileOnly for the main source set.

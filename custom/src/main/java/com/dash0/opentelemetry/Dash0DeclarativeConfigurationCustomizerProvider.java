@@ -4,6 +4,9 @@
  */
 package com.dash0.opentelemetry;
 
+import com.dash0.opentelemetry.aws.Dash0AwsBeanstalkResourceDetector;
+import com.dash0.opentelemetry.aws.Dash0AwsLambdaResourceDetector;
+import com.dash0.opentelemetry.aws.Dash0AwsResource;
 import com.google.auto.service.AutoService;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.DeclarativeConfigurationCustomizer;
@@ -27,6 +30,7 @@ import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.Exper
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalProcessResourceDetectorModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalResourceDetectionModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalResourceDetectorModel;
+import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalResourceDetectorPropertyModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalServiceResourceDetectorModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ResourceModelAccessor;
 import io.opentelemetry.sdk.resources.Resource;
@@ -36,6 +40,7 @@ import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -46,8 +51,8 @@ import java.util.logging.Logger;
 
 /**
  * Applies to a declaratively configured SDK what {@link Dash0ConfigurationCustomizerProvider},
- * {@link DistroResourceProvider} and {@link Dash0PackageResourceProvider} apply to an SDK
- * configured from the environment.
+ * {@link DistroResourceProvider}, {@link Dash0PackageResourceProvider} and {@code
+ * Dash0AwsResourceProvider} apply to an SDK configured from the environment.
  *
  * <p>See {@code docs/configuration.md}.
  */
@@ -69,6 +74,8 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
   static final String LOGS_PATH = "/v1/logs";
   static final String NO_SIGNAL_PATH = "";
 
+  static final String UPSTREAM_AWS_DETECTOR = "aws";
+
   static final String OTLP_HTTP_DEFAULT_ENDPOINT = "http://localhost:4318";
   static final String OTLP_GRPC_DEFAULT_ENDPOINT = "http://localhost:4317";
 
@@ -86,7 +93,9 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
                 systemPropertyEnvironmentVariableOrAgentConfigurationFile(
                     COLLECTOR_BASE_URL_PROPERTY, COLLECTOR_BASE_URL_VARIABLE),
                 systemPropertyEnvironmentVariableOrAgentConfigurationFile(
-                    OTLP_ENDPOINT_PROPERTY, OTLP_ENDPOINT_VARIABLE)));
+                    OTLP_ENDPOINT_PROPERTY, OTLP_ENDPOINT_VARIABLE),
+                systemPropertyEnvironmentVariableOrAgentConfigurationFile(
+                    Dash0AwsResource.SETTING_PROPERTY, Dash0AwsResource.SETTING_VARIABLE)));
   }
 
   /**
@@ -97,12 +106,15 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
    *     not set
    * @param configuredOtlpEndpoint the value of {@code OTEL_EXPORTER_OTLP_ENDPOINT}, or null when it
    *     is not set
+   * @param awsResourceDetection the value of {@code DASH0_AWS_RESOURCE_DETECTION}, or null when it
+   *     is not set
    */
   static OpenTelemetryConfigurationModel applyDash0Settings(
       OpenTelemetryConfigurationModel model,
       String disable,
       String collectorBaseUrl,
-      String configuredOtlpEndpoint) {
+      String configuredOtlpEndpoint,
+      String awsResourceDetection) {
     if (dash0DisableIsTrue(disable)) {
       logger.log(
           Level.INFO,
@@ -116,6 +128,7 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
     addResourceAttributesTheFileDoesNotDeclare(
         model, Dash0PackageResource.get().merge(DistroResource.get()));
     enableTheHostProcessAndServiceDetectors(model);
+    applyTheAwsDetectorSetting(model, awsResourceDetection);
     defaultTheSamplerToAlwaysOn(model);
     defaultThePropagatorsToTracecontextBaggageXray(model);
     useTheCollectorBaseUrlForEveryDeclaredOtlpExporter(
@@ -236,6 +249,87 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
     }
 
     ResourceModelAccessor.setDetection(resource, detection);
+  }
+
+  /**
+   * Appends {@value Dash0AwsResource#DETECTOR_NAME} to {@code resource.detection/development},
+   * after every detector the file names, unless the file names it itself, and replaces each
+   * upstream {@value #UPSTREAM_AWS_DETECTOR} entry with its Beanstalk and Lambda parts, with one
+   * warning per entry. While {@code awsResourceDetection} is {@code false}, removes every {@value
+   * Dash0AwsResource#DETECTOR_NAME} entry the file names instead, with one warning, and leaves
+   * {@value #UPSTREAM_AWS_DETECTOR} alone.
+   *
+   * @param awsResourceDetection the value of {@code DASH0_AWS_RESOURCE_DETECTION}, or null when it
+   *     is not set
+   */
+  static void applyTheAwsDetectorSetting(
+      OpenTelemetryConfigurationModel model, String awsResourceDetection) {
+    ResourceModel resource = resourceModelCreatingItWhenAbsent(model);
+    ExperimentalResourceDetectionModel detection = ResourceModelAccessor.getDetection(resource);
+    if (detection == null) {
+      detection = new ExperimentalResourceDetectionModel();
+    }
+    List<ExperimentalResourceDetectorModel> detectors = detection.getDetectors();
+    if (detectors == null) {
+      detectors = new ArrayList<>();
+      detection.setDetectors(detectors);
+    }
+
+    if (!Dash0AwsResource.isEnabled(awsResourceDetection)) {
+      boolean removed = false;
+      for (Iterator<ExperimentalResourceDetectorModel> it = detectors.iterator(); it.hasNext(); ) {
+        if (it.next().getAdditionalProperties().containsKey(Dash0AwsResource.DETECTOR_NAME)) {
+          it.remove();
+          removed = true;
+        }
+      }
+      if (removed) {
+        logger.log(
+            Level.WARNING,
+            "The configuration file names the {0} resource detector, which {1}=false turns off.",
+            new Object[] {Dash0AwsResource.DETECTOR_NAME, Dash0AwsResource.SETTING_VARIABLE});
+        ResourceModelAccessor.setDetection(resource, detection);
+      }
+      return;
+    }
+
+    for (int i = 0; i < detectors.size(); i++) {
+      if (!detectors.get(i).getAdditionalProperties().containsKey(UPSTREAM_AWS_DETECTOR)) {
+        continue;
+      }
+      logger.log(
+          Level.WARNING,
+          "The configuration file names the {0} resource detector. {1} replaces its EC2, ECS and"
+              + " EKS parts, and {2} and {3} keep its Elastic Beanstalk and Lambda parts. Set"
+              + " {4}=false to use the {0} detector instead.",
+          new Object[] {
+            UPSTREAM_AWS_DETECTOR,
+            Dash0AwsResource.DETECTOR_NAME,
+            Dash0AwsBeanstalkResourceDetector.NAME,
+            Dash0AwsLambdaResourceDetector.NAME,
+            Dash0AwsResource.SETTING_VARIABLE
+          });
+      detectors.set(i, namedDetector(Dash0AwsBeanstalkResourceDetector.NAME));
+      detectors.add(i + 1, namedDetector(Dash0AwsLambdaResourceDetector.NAME));
+      i++;
+    }
+
+    boolean dash0AwsIsNamed = false;
+    for (ExperimentalResourceDetectorModel detector : detectors) {
+      dash0AwsIsNamed =
+          dash0AwsIsNamed
+              || detector.getAdditionalProperties().containsKey(Dash0AwsResource.DETECTOR_NAME);
+    }
+    if (!dash0AwsIsNamed) {
+      detectors.add(namedDetector(Dash0AwsResource.DETECTOR_NAME));
+    }
+    ResourceModelAccessor.setDetection(resource, detection);
+  }
+
+  /** Returns a detector entry that names the component {@code name} with no properties. */
+  private static ExperimentalResourceDetectorModel namedDetector(String name) {
+    return new ExperimentalResourceDetectorModel()
+        .setAdditionalProperty(name, new ExperimentalResourceDetectorPropertyModel());
   }
 
   /** Sets {@code tracer_provider.sampler} to {@code always_on} unless the file declares one. */

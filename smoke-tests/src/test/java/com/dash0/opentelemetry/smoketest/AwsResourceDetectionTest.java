@@ -12,6 +12,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
+import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Paths;
 import java.util.List;
@@ -168,6 +169,95 @@ class AwsResourceDetectionTest {
         .contains("telemetry.distro.name=\"dash0-java\"")
         .contains("cloud.platform=\"aws_ecs\"")
         .contains("aws.ecs.task.arn=\"" + TASK_ARN + "\"");
+  }
+
+  @Test
+  void reportsTheEcsTaskUnderAConfigurationFile() throws Exception {
+    String exported = configuredFrom("/declarative-config.yaml").run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("telemetry.distro.name=\"dash0-java\"")
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("cloud.region=\"us-west-2\"")
+        .contains("aws.ecs.task.arn=\"" + TASK_ARN + "\"")
+        .contains("aws.ecs.service.name=\"smoke-service\"");
+    assertThat(requests).containsExactly("GET " + TASK_PATH, "GET " + TASK_PATH + "/task");
+  }
+
+  @Test
+  void replacesTheUpstreamAwsDetectorAFileNamesAndLetsItsAttributesWin() throws Exception {
+    String exported = configuredFrom("/declarative-config-aws-detector.yaml").run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("aws.ecs.service.name=\"smoke-service\"")
+        .contains("cloud.region=\"explicit-region\"")
+        .doesNotContain("cloud.region=\"us-west-2\"")
+        .contains("The configuration file names the aws resource detector");
+    assertThat(requests)
+        .as("the upstream aws detector fetches the same two documents, so it would double these")
+        .containsExactly("GET " + TASK_PATH, "GET " + TASK_PATH + "/task");
+  }
+
+  @Test
+  void keepsTheLambdaPartOfTheUpstreamAwsDetectorAFileNames() throws Exception {
+    String exported =
+        InstrumentedJvm.runningTheTestApplication()
+            .withEnvironmentVariable(
+                "OTEL_CONFIG_FILE", fixture("/declarative-config-aws-detector.yaml"))
+            .withEnvironmentVariable("AWS_LAMBDA_FUNCTION_NAME", "smoke-function")
+            .withEnvironmentVariable("AWS_REGION", "us-west-2")
+            .exitingAfterTwoExportIntervals()
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("cloud.platform=\"aws_lambda\"")
+        .contains("faas.name=\"smoke-function\"");
+  }
+
+  @Test
+  void dropsTheDash0AwsDetectorAFileNamesWhenTurnedOff() throws Exception {
+    String exported =
+        configuredFrom("/declarative-config-dash0-aws-detector.yaml")
+            .withEnvironmentVariable("DASH0_AWS_RESOURCE_DETECTION", "false")
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("telemetry.distro.name=\"dash0-java\"")
+        .doesNotContain("cloud.provider=")
+        .contains("which DASH0_AWS_RESOURCE_DETECTION=false turns off");
+    assertThat(requests).isEmpty();
+  }
+
+  @Test
+  void reportsTheEcsTaskUnderAConfigurationFileThroughTheExtensionJar() throws Exception {
+    String exported =
+        configuredFrom("/declarative-config.yaml")
+            .attaching(Paths.get(System.getProperty("dash0.upstream.agent.jar")))
+            .withJvmArguments(
+                "-Dotel.javaagent.extensions=" + System.getProperty("dash0.extension.jar"))
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("telemetry.distro.name=\"dash0-java\"")
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("aws.ecs.task.arn=\"" + TASK_ARN + "\"");
+  }
+
+  private InstrumentedJvm configuredFrom(String fixture) throws URISyntaxException {
+    return InstrumentedJvm.runningTheTestApplication()
+        .withEnvironmentVariable("OTEL_CONFIG_FILE", fixture(fixture))
+        .withEnvironmentVariable("ECS_CONTAINER_METADATA_URI_V4", ecsUri())
+        .exitingAfterTwoExportIntervals();
+  }
+
+  private static String fixture(String name) throws URISyntaxException {
+    return Paths.get(AwsResourceDetectionTest.class.getResource(name).toURI()).toString();
   }
 
   private InstrumentedJvm exportingTheResourceToTheLog() {
