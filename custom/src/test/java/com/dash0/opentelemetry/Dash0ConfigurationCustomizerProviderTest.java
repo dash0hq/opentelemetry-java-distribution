@@ -376,7 +376,8 @@ class Dash0ConfigurationCustomizerProviderTest {
 
       @Override
       public Boolean getBoolean(String name) {
-        throw new UnsupportedOperationException(name);
+        String value = values.get(name);
+        return value == null ? null : Boolean.valueOf(value.trim());
       }
 
       @Override
@@ -401,7 +402,16 @@ class Dash0ConfigurationCustomizerProviderTest {
 
       @Override
       public List<String> getList(String name) {
-        throw new UnsupportedOperationException(name);
+        List<String> list = new ArrayList<>();
+        String value = values.get(name);
+        if (value != null) {
+          for (String element : value.split(",")) {
+            if (!element.trim().isEmpty()) {
+              list.add(element.trim());
+            }
+          }
+        }
+        return list;
       }
 
       @Override
