@@ -180,7 +180,7 @@ Check a file against the agent version before you roll it out to a host.
 | The propagators default | Sets `tracecontext,baggage,xray` unless the file declares propagators. |
 | The Dash0 resource attributes | Added to `resource.attributes` unless the file sets the same names. |
 | The `host`, `process` and `service` detectors | Added unless the file names them. |
-| The `dash0_aws` detector | Added after the other detectors unless the file names it, and put in place of the upstream `aws` detector. `DASH0_AWS_RESOURCE_DETECTION=false` removes it. |
+| The `dash0_aws` detector | Runs after the other detectors, even when the file names it earlier, and is put in place of the upstream `aws` detector. `DASH0_AWS_RESOURCE_DETECTION=false` removes it. |
 
 `DASH0_OTEL_COLLECTOR_BASE_URL` never adds an exporter.
 To have it set the endpoint, declare the exporter in the file and leave `endpoint` out:

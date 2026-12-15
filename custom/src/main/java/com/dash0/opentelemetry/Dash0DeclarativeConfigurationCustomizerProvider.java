@@ -252,12 +252,13 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
   }
 
   /**
-   * Appends {@value Dash0AwsResource#DETECTOR_NAME} to {@code resource.detection/development},
-   * after every detector the file names, unless the file names it itself, and replaces each
-   * upstream {@value #UPSTREAM_AWS_DETECTOR} entry with its Beanstalk and Lambda parts, with one
-   * warning per entry. While {@code awsResourceDetection} is {@code false}, removes every {@value
-   * Dash0AwsResource#DETECTOR_NAME} entry the file names instead, with one warning, and leaves
-   * {@value #UPSTREAM_AWS_DETECTOR} alone.
+   * Replaces each upstream {@value #UPSTREAM_AWS_DETECTOR} entry in {@code
+   * resource.detection/development} with its Beanstalk and Lambda parts, with one warning per
+   * entry, then removes every {@value Dash0AwsResource#DETECTOR_NAME} entry the file names and
+   * appends exactly one after every other detector, so its values win where they overlap. While
+   * {@code awsResourceDetection} is {@code false}, removes every {@value
+   * Dash0AwsResource#DETECTOR_NAME} entry instead, with one warning, and leaves {@value
+   * #UPSTREAM_AWS_DETECTOR} alone.
    *
    * @param awsResourceDetection the value of {@code DASH0_AWS_RESOURCE_DETECTION}, or null when it
    *     is not set
@@ -276,14 +277,7 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
     }
 
     if (!Dash0AwsResource.isEnabled(awsResourceDetection)) {
-      boolean removed = false;
-      for (Iterator<ExperimentalResourceDetectorModel> it = detectors.iterator(); it.hasNext(); ) {
-        if (it.next().getAdditionalProperties().containsKey(Dash0AwsResource.DETECTOR_NAME)) {
-          it.remove();
-          removed = true;
-        }
-      }
-      if (removed) {
+      if (removeEveryDash0AwsEntry(detectors)) {
         logger.log(
             Level.WARNING,
             "The configuration file names the {0} resource detector, which {1}=false turns off.",
@@ -314,16 +308,25 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
       i++;
     }
 
-    boolean dash0AwsIsNamed = false;
-    for (ExperimentalResourceDetectorModel detector : detectors) {
-      dash0AwsIsNamed =
-          dash0AwsIsNamed
-              || detector.getAdditionalProperties().containsKey(Dash0AwsResource.DETECTOR_NAME);
-    }
-    if (!dash0AwsIsNamed) {
-      detectors.add(namedDetector(Dash0AwsResource.DETECTOR_NAME));
-    }
+    removeEveryDash0AwsEntry(detectors);
+    detectors.add(namedDetector(Dash0AwsResource.DETECTOR_NAME));
     ResourceModelAccessor.setDetection(resource, detection);
+  }
+
+  /**
+   * Removes every {@value Dash0AwsResource#DETECTOR_NAME} entry from {@code detectors} and returns
+   * whether there was one.
+   */
+  private static boolean removeEveryDash0AwsEntry(
+      List<ExperimentalResourceDetectorModel> detectors) {
+    boolean removed = false;
+    for (Iterator<ExperimentalResourceDetectorModel> it = detectors.iterator(); it.hasNext(); ) {
+      if (it.next().getAdditionalProperties().containsKey(Dash0AwsResource.DETECTOR_NAME)) {
+        it.remove();
+        removed = true;
+      }
+    }
+    return removed;
   }
 
   /** Returns a detector entry that names the component {@code name} with no properties. */
