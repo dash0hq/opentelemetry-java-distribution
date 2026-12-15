@@ -30,12 +30,15 @@ Every span, metric and log record carries these resource attributes.
 | `telemetry.distro.version` | The version of this distribution |
 | `dash0.package.name`, `dash0.package.version` | The Dash0 Linux package that installed the agent, and its version. Present only when a package installed it. |
 
-It reads two Dash0 environment variables.
+On EC2 and ECS it also adds the `cloud.*` attributes and others that describe the instance or the task.
+
+It reads three Dash0 environment variables.
 
 - `DASH0_OTEL_COLLECTOR_BASE_URL` sets the OTLP endpoint, unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
 - `DASH0_DISABLE=true` turns the SDK into a no-op, so the process records and exports nothing.
+- `DASH0_AWS_RESOURCE_DETECTION=false` turns off AWS resource detection.
 
-[Resource detection](resource-detection) and [configuration](configuration) cover both in detail.
+[Resource detection](resource-detection) and [configuration](configuration) cover them in detail.
 
 ## Defaults that differ from the upstream agent
 

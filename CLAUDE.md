@@ -142,6 +142,8 @@ What guards what:
 | 11, a setting read outside `ConfigProperties` | `Dash0ConfigurationTest` |
 | 12, an endpoint the interpolation already resolved | `DefaultConfigurationFileTest`, `Dash0DeclarativeConfigurationCustomizerProviderTest` |
 | Any of them, through the extension rather than the agent | `ExtensionRuntimeTest`, `DeclarativeConfigurationTest`, `DefaultConfigurationFileTest` |
+| The `dash0_aws` detector against every shared AWS fixture | `AwsFixturesTest` |
+| `dash0_aws` and the upstream AWS detectors in a real JVM, on both paths | `AwsResourceDetectionTest` |
 | Export actually leaving the process | `examples/dash0-distro-java/verify.sh` |
 
 Two habits these tests encode, both learned the hard way. Assert a presence
@@ -189,6 +191,7 @@ repositories' source files, and do not explain how the agent works inside.
 | `docs/configuration.md` | `custom/src/main/java/**` | Every `DASH0_*` variable and `OTEL_*` default the distro sets |
 | `docs/configuration.md` | `gradle/libs.versions.toml` | On every agent bump, that each `otel.instrumentation.*.experimental.*` name it documents still exists upstream; `MdcAttributeCaptureTest` asserts the three it recommends |
 | `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/DistroResource.java` | Attributes emitted and ordering behaviour |
+| `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/aws/**` | The AWS attributes, the opt-out and which upstream AWS detectors are replaced |
 | `docs/auto-instrumentation.md` | `gradle/libs.versions.toml` | The upstream agent version, which determines the instrumentation set, in the text and in the supported-libraries link |
 | `docs/kubernetes-injection.md` | the Dash0 operator's `images/instrumentation/jvm` | How the agent is delivered and activated |
 

@@ -4,6 +4,7 @@
  */
 package com.dash0.opentelemetry;
 
+import com.dash0.opentelemetry.aws.UpstreamAwsResourceProviders;
 import com.google.auto.service.AutoService;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizer;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider;
@@ -45,6 +46,8 @@ public final class Dash0ConfigurationCustomizerProvider
     setSemconvStabilityOptInUnlessConfigured(System::getenv);
     autoConfiguration.addPropertiesSupplier(Dash0ConfigurationCustomizerProvider::dash0Defaults);
     autoConfiguration.addPropertiesCustomizer(Dash0ConfigurationCustomizerProvider::dash0Overrides);
+    autoConfiguration.addPropertiesCustomizer(
+        UpstreamAwsResourceProviders::replacedWhileAwsDetectionIsOn);
   }
 
   static Map<String, String> dash0Defaults() {
