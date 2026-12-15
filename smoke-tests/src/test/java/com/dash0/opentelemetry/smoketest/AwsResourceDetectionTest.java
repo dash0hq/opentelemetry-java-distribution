@@ -126,6 +126,87 @@ class AwsResourceDetectionTest {
   }
 
   @Test
+  void reportsTheEcsTaskWithAnEnabledListOfNone() throws Exception {
+    String exported =
+        exportingTheResourceToTheLog()
+            .withEnvironmentVariable("OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS", "none")
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("aws.ecs.task.arn=\"" + TASK_ARN + "\"")
+        .doesNotContain("telemetry.distro.name=");
+    assertThat(requests).containsExactly("GET " + TASK_PATH, "GET " + TASK_PATH + "/task");
+  }
+
+  @Test
+  void reportsTheEcsTaskBesideAnEnabledListOfGenericProviders() throws Exception {
+    String exported =
+        exportingTheResourceToTheLog()
+            .withEnvironmentVariable(
+                "OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS",
+                "io.opentelemetry.instrumentation.resources.ProcessResourceProvider")
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("process.pid=")
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("aws.ecs.task.arn=\"" + TASK_ARN + "\"");
+  }
+
+  @Test
+  void replacesTheUpstreamEcsProviderThatTheEnabledListNames() throws Exception {
+    String exported =
+        exportingTheResourceToTheLog()
+            .withEnvironmentVariable(
+                "OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS",
+                "io.opentelemetry.contrib.aws.resource.EcsResourceProvider")
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("aws.ecs.service.name=\"smoke-service\"")
+        .contains("OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS names");
+    assertThat(requests)
+        .as("the upstream ECS provider fetches the same two documents, so it would double these")
+        .containsExactly("GET " + TASK_PATH, "GET " + TASK_PATH + "/task");
+  }
+
+  @Test
+  void reportsTheEcsTaskWhenTheDisabledListNamesIt() throws Exception {
+    String exported =
+        exportingTheResourceToTheLog()
+            .withEnvironmentVariable(
+                "OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS",
+                "com.dash0.opentelemetry.aws.Dash0AwsResourceProvider")
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("cloud.platform=\"aws_ecs\"")
+        .contains("aws.ecs.task.arn=\"" + TASK_ARN + "\"")
+        .contains("OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS names");
+  }
+
+  @Test
+  void addsNothingAndCallsNothingWithAnEnabledListOfNoneWhenTurnedOff() throws Exception {
+    String exported =
+        exportingTheResourceToTheLog()
+            .withEnvironmentVariable("DASH0_AWS_RESOURCE_DETECTION", "false")
+            .withEnvironmentVariable("OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS", "none")
+            .run();
+
+    assertThat(exported)
+        .as("the JVM's output was:%n%s", exported)
+        .contains("telemetry.sdk.language=\"java\"")
+        .doesNotContain("cloud.provider=");
+    assertThat(requests).isEmpty();
+  }
+
+  @Test
   void leavesTheUpstreamProvidersAsConfiguredWhenTurnedOff() throws Exception {
     String exported =
         exportingTheResourceToTheLog()
