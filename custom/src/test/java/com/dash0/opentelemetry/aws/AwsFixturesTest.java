@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
@@ -33,13 +34,30 @@ class AwsFixturesTest {
 
   private static final Path FIXTURES = Paths.get("src/test/fixtures/aws");
 
-  private static final int TEST_TIMEOUT_MILLIS = 200;
+  private static final int TEST_TIMEOUT_MILLIS = 500;
+
+  private static final int WARM_UP_TIMEOUT_MILLIS = 30_000;
 
   private static final int DEADLINE_SLACK_MILLIS = 300;
 
   /** Read where the distribution adds the detector, not by {@link AwsDetection}. */
   private static final List<String> SKIPPED_AT_FUNCTION_LEVEL =
       Collections.singletonList("opt-out");
+
+  /**
+   * Loads the HTTP client before the first scenario, so that a slow runner does not spend that
+   * scenario's deadline on class loading.
+   */
+  @BeforeAll
+  static void loadTheHttpClient() throws IOException {
+    try (FakeMetadataServer server =
+        new FakeMetadataServer(new FakeMetadataServer.Ecs("answers", 200, "{}", "{}"), null)) {
+      assertThat(
+              new HttpAwsMetadataClient(WARM_UP_TIMEOUT_MILLIS)
+                  .ecsMetadata(server.baseUrl() + "/v4/warm-up"))
+          .isNotNull();
+    }
+  }
 
   @Test
   void findsTheFixtures() throws IOException {

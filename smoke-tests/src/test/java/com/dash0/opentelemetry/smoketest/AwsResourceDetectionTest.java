@@ -20,14 +20,22 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.parallel.Execution;
+import org.junit.jupiter.api.parallel.ExecutionMode;
+import org.junit.jupiter.api.parallel.Isolated;
 
 /**
  * Asserts that {@code dash0_aws} reaches a real instrumented JVM, against a fake ECS task metadata
  * endpoint. The other platforms are decided from files under {@code /sys} and {@code /run}, which a
  * JVM cannot be pointed away from; {@code AwsFixturesTest} covers those.
  *
+ * <p>Runs alone and one test at a time. The metadata lookup has a 1 s deadline, and a JVM starting
+ * beside eleven others on a shared runner can spend longer than that loading the HTTP client.
+ *
  * <p>See {@code docs/resource-detection.md}.
  */
+@Isolated
+@Execution(ExecutionMode.SAME_THREAD)
 class AwsResourceDetectionTest {
 
   private static final String TASK_PATH = "/v4/0123456789abcdef0123456789abcdef-1";
