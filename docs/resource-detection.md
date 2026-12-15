@@ -110,7 +110,9 @@ Values you set with `OTEL_RESOURCE_ATTRIBUTES` win over it.
 While it is on, the upstream EC2, ECS and EKS detectors stay off, even with `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true` or when `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` names them, and the agent logs a warning that names `DASH0_AWS_RESOURCE_DETECTION`.
 The upstream Lambda and Elastic Beanstalk detectors still follow `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED`.
 On Elastic Beanstalk, `cloud.platform` is `aws_ec2`, and the other Beanstalk attributes stay.
-`OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` runs only the detectors it names, so with it `dash0_aws` runs only in place of an upstream EC2, ECS or EKS detector the list names.
+`dash0_aws` runs whatever `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` and `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` list, including with `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS=none`.
+Only `DASH0_AWS_RESOURCE_DETECTION=false` turns it off.
+If `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` names it, the agent logs a warning and keeps it on.
 
 ## Cloud detectors
 
@@ -155,7 +157,7 @@ That detector calls the Kubernetes API server, with a 2 second timeout, in every
 For the `azure` group, the detector to disable is `io.opentelemetry.contrib.azure.resource.AzureVmResourceProvider`.
 
 Do not use `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` to turn on one detector.
-It runs only the detectors it names and switches off all others, including the ones that read `OTEL_SERVICE_NAME` and set `telemetry.distro.name`.
+It runs only the detectors it names, plus [`dash0_aws`](#aws), and switches off all others, including the ones that read `OTEL_SERVICE_NAME` and set `telemetry.distro.name`.
 
 ## `host.id`
 
