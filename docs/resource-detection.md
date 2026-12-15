@@ -182,7 +182,7 @@ These run instead:
 
 - the detectors the file names under `resource.detection/development`, from the table below
 - `host`, `process` and `service`, which the distribution adds when the file does not name them
-- `dash0_aws`, which the distribution adds after every other detector when the file does not name it
+- `dash0_aws`, which the distribution runs after every other detector, moving it to the end when the file names it earlier
 - the agent's own detector for `telemetry.distro.*`, whose values the Dash0 ones replace
 
 The attributes differ from the ones above in three ways:

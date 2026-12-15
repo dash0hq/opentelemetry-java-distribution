@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.OpenTelemetryConfigurationModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.ResourceModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalContainerResourceDetectorModel;
+import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalHostResourceDetectorModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalResourceDetectionModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalResourceDetectorModel;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.model.internal.ExperimentalResourceDetectorPropertyModel;
@@ -88,12 +89,41 @@ class DeclarativeAwsDetectorTest {
   }
 
   @Test
-  void addsNoSecondEntryWhenTheFileNamesDash0Aws() {
-    OpenTelemetryConfigurationModel model = modelNaming(named("dash0_aws"), named("jar"));
+  void movesTheDash0AwsEntryAFileNamesBeforeOtherDetectorsToTheEnd() {
+    OpenTelemetryConfigurationModel model =
+        modelNaming(
+            named("dash0_aws"),
+            new ExperimentalResourceDetectorModel()
+                .setHost(new ExperimentalHostResourceDetectorModel()),
+            new ExperimentalResourceDetectorModel()
+                .setContainer(new ExperimentalContainerResourceDetectorModel()),
+            named("jar"));
 
-    applyTheAwsDetectorSetting(model, "true");
+    applyDash0Settings(model, null, null, null, "true");
 
-    assertThat(namesOf(model)).containsExactly("dash0_aws", "jar");
+    assertThat(namesOf(model))
+        .containsExactly("service", "process", "host", "container", "jar", "dash0_aws");
+    assertThat(warnings).isEmpty();
+  }
+
+  @Test
+  void keepsOneDash0AwsEntryWhenTheFileNamesItTwice() {
+    OpenTelemetryConfigurationModel model =
+        modelNaming(named("dash0_aws"), named("jar"), named("dash0_aws"));
+
+    applyTheAwsDetectorSetting(model, null);
+
+    assertThat(namesOf(model)).containsExactly("jar", "dash0_aws");
+  }
+
+  @Test
+  void appendsDash0AwsAfterTheBeanstalkAndLambdaPartsOfUpstreamAws() {
+    OpenTelemetryConfigurationModel model = modelNaming(named("dash0_aws"), named("aws"));
+
+    applyTheAwsDetectorSetting(model, null);
+
+    assertThat(namesOf(model))
+        .containsExactly("dash0_aws_beanstalk", "dash0_aws_lambda", "dash0_aws");
   }
 
   @Test
