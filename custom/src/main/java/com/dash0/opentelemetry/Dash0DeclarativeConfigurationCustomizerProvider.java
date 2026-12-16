@@ -7,6 +7,7 @@ package com.dash0.opentelemetry;
 import com.dash0.opentelemetry.aws.Dash0AwsBeanstalkResourceDetector;
 import com.dash0.opentelemetry.aws.Dash0AwsLambdaResourceDetector;
 import com.dash0.opentelemetry.aws.Dash0AwsResource;
+import com.dash0.opentelemetry.gcp.Dash0GcpResource;
 import com.google.auto.service.AutoService;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.sdk.autoconfigure.declarativeconfig.DeclarativeConfigurationCustomizer;
@@ -51,8 +52,9 @@ import java.util.logging.Logger;
 
 /**
  * Applies to a declaratively configured SDK what {@link Dash0ConfigurationCustomizerProvider},
- * {@link DistroResourceProvider}, {@link Dash0PackageResourceProvider} and {@code
- * Dash0AwsResourceProvider} apply to an SDK configured from the environment.
+ * {@link DistroResourceProvider}, {@link Dash0PackageResourceProvider}, {@code
+ * Dash0AwsResourceProvider} and {@code Dash0GcpResourceProvider} apply to an SDK configured from
+ * the environment.
  *
  * <p>See {@code docs/configuration.md}.
  */
@@ -75,6 +77,7 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
   static final String NO_SIGNAL_PATH = "";
 
   static final String UPSTREAM_AWS_DETECTOR = "aws";
+  static final String UPSTREAM_GCP_DETECTOR = "gcp";
 
   static final String OTLP_HTTP_DEFAULT_ENDPOINT = "http://localhost:4318";
   static final String OTLP_GRPC_DEFAULT_ENDPOINT = "http://localhost:4317";
@@ -95,7 +98,9 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
                 systemPropertyEnvironmentVariableOrAgentConfigurationFile(
                     OTLP_ENDPOINT_PROPERTY, OTLP_ENDPOINT_VARIABLE),
                 systemPropertyEnvironmentVariableOrAgentConfigurationFile(
-                    Dash0AwsResource.SETTING_PROPERTY, Dash0AwsResource.SETTING_VARIABLE)));
+                    Dash0AwsResource.SETTING_PROPERTY, Dash0AwsResource.SETTING_VARIABLE),
+                systemPropertyEnvironmentVariableOrAgentConfigurationFile(
+                    Dash0GcpResource.SETTING_PROPERTY, Dash0GcpResource.SETTING_VARIABLE)));
   }
 
   /**
@@ -108,13 +113,16 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
    *     is not set
    * @param awsResourceDetection the value of {@code DASH0_AWS_RESOURCE_DETECTION}, or null when it
    *     is not set
+   * @param gcpResourceDetection the value of {@code DASH0_GCP_RESOURCE_DETECTION}, or null when it
+   *     is not set
    */
   static OpenTelemetryConfigurationModel applyDash0Settings(
       OpenTelemetryConfigurationModel model,
       String disable,
       String collectorBaseUrl,
       String configuredOtlpEndpoint,
-      String awsResourceDetection) {
+      String awsResourceDetection,
+      String gcpResourceDetection) {
     if (dash0DisableIsTrue(disable)) {
       logger.log(
           Level.INFO,
@@ -129,6 +137,8 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
         model, Dash0PackageResource.get().merge(DistroResource.get()));
     enableTheHostProcessAndServiceDetectors(model);
     applyTheAwsDetectorSetting(model, awsResourceDetection);
+    applyTheGcpDetectorSetting(
+        model, gcpResourceDetection, Dash0GcpResource.replacesTheUpstreamDetector());
     defaultTheSamplerToAlwaysOn(model);
     defaultThePropagatorsToTracecontextBaggageXray(model);
     useTheCollectorBaseUrlForEveryDeclaredOtlpExporter(
@@ -324,6 +334,77 @@ public final class Dash0DeclarativeConfigurationCustomizerProvider
       detectors.add(namedDetector(Dash0AwsResource.DETECTOR_NAME));
     }
     ResourceModelAccessor.setDetection(resource, detection);
+  }
+
+  /**
+   * Removes every {@value Dash0GcpResource#DETECTOR_NAME} entry from {@code
+   * resource.detection/development} and appends exactly one after every other detector, so its
+   * values win where they overlap. While {@code replacesTheUpstreamDetector}, also removes each
+   * upstream {@value #UPSTREAM_GCP_DETECTOR} entry, with one warning per entry. While {@code
+   * gcpResourceDetection} is {@code false}, removes every {@value Dash0GcpResource#DETECTOR_NAME}
+   * entry instead, with one warning, and leaves {@value #UPSTREAM_GCP_DETECTOR} alone.
+   *
+   * @param gcpResourceDetection the value of {@code DASH0_GCP_RESOURCE_DETECTION}, or null when it
+   *     is not set
+   * @param replacesTheUpstreamDetector false on the GCP platforms left to the upstream detector
+   */
+  static void applyTheGcpDetectorSetting(
+      OpenTelemetryConfigurationModel model,
+      String gcpResourceDetection,
+      boolean replacesTheUpstreamDetector) {
+    ResourceModel resource = resourceModelCreatingItWhenAbsent(model);
+    ExperimentalResourceDetectionModel detection = ResourceModelAccessor.getDetection(resource);
+    if (detection == null) {
+      detection = new ExperimentalResourceDetectionModel();
+    }
+    List<ExperimentalResourceDetectorModel> detectors = detection.getDetectors();
+    if (detectors == null) {
+      detectors = new ArrayList<>();
+      detection.setDetectors(detectors);
+    }
+
+    if (!Dash0GcpResource.isEnabled(gcpResourceDetection)) {
+      if (removeEveryEntryNamed(detectors, Dash0GcpResource.DETECTOR_NAME) > 0) {
+        logger.log(
+            Level.WARNING,
+            "The configuration file names the {0} resource detector, which {1}=false turns off.",
+            new Object[] {Dash0GcpResource.DETECTOR_NAME, Dash0GcpResource.SETTING_VARIABLE});
+        ResourceModelAccessor.setDetection(resource, detection);
+      }
+      return;
+    }
+
+    if (replacesTheUpstreamDetector) {
+      int replaced = removeEveryEntryNamed(detectors, UPSTREAM_GCP_DETECTOR);
+      for (int i = 0; i < replaced; i++) {
+        logger.log(
+            Level.WARNING,
+            "The configuration file names the {0} resource detector, which {1} replaces. Set"
+                + " {2}=false to use the {0} detector instead.",
+            new Object[] {
+              UPSTREAM_GCP_DETECTOR,
+              Dash0GcpResource.DETECTOR_NAME,
+              Dash0GcpResource.SETTING_VARIABLE
+            });
+      }
+    }
+
+    removeEveryEntryNamed(detectors, Dash0GcpResource.DETECTOR_NAME);
+    detectors.add(namedDetector(Dash0GcpResource.DETECTOR_NAME));
+    ResourceModelAccessor.setDetection(resource, detection);
+  }
+
+  /** Removes every entry of {@code detectors} that names {@code name} and returns how many. */
+  private static int removeEveryEntryNamed(
+      List<ExperimentalResourceDetectorModel> detectors, String name) {
+    int removed = 0;
+    for (Iterator<ExperimentalResourceDetectorModel> it = detectors.iterator(); it.hasNext(); ) {
+      if (it.next().getAdditionalProperties().containsKey(name)) {
+        it.remove();
+        removed++;
+      }
+    }
+    return removed;
   }
 
   /** Returns a detector entry that names the component {@code name} with no properties. */
