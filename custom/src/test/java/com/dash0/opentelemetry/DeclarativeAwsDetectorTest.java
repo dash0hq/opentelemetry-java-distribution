@@ -68,9 +68,10 @@ class DeclarativeAwsDetectorTest {
   @Test
   void appendsDash0AwsAfterTheGenericDetectors() {
     OpenTelemetryConfigurationModel model =
-        applyDash0Settings(new OpenTelemetryConfigurationModel(), null, null, null, null);
+        applyDash0Settings(new OpenTelemetryConfigurationModel(), null, null, null, null, null);
 
-    assertThat(namesOf(model)).containsExactly("service", "process", "host", "dash0_aws");
+    assertThat(namesOf(model))
+        .containsExactly("service", "process", "host", "dash0_aws", "dash0_gcp");
     assertThat(warnings).isEmpty();
   }
 

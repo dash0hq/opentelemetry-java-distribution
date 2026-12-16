@@ -87,7 +87,9 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
   @ValueSource(strings = {"true", "TRUE", "True", "  true  "})
   void disablesTheSdkWhenDisableIsTrue(String value) {
     assertThat(dash0DisableIsTrue(value)).isTrue();
-    assertThat(applyDash0Settings(new OpenTelemetryConfigurationModel(), value, null, null, null))
+    assertThat(
+            applyDash0Settings(
+                new OpenTelemetryConfigurationModel(), value, null, null, null, null))
         .extracting(OpenTelemetryConfigurationModel::getDisabled)
         .isEqualTo(Boolean.TRUE);
   }
@@ -98,7 +100,7 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
     assertThat(dash0DisableIsTrue(value)).isFalse();
 
     OpenTelemetryConfigurationModel model =
-        applyDash0Settings(new OpenTelemetryConfigurationModel(), value, null, null, null);
+        applyDash0Settings(new OpenTelemetryConfigurationModel(), value, null, null, null, null);
 
     assertThat(model.getDisabled()).isNull();
     assertThat(attributesOf(model))
@@ -109,7 +111,8 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
   @Test
   void leavesTheSdkEnabledWhenDisableIsNotSetAtAll() {
     assertThat(dash0DisableIsTrue(null)).isFalse();
-    assertThat(applyDash0Settings(new OpenTelemetryConfigurationModel(), null, null, null, null))
+    assertThat(
+            applyDash0Settings(new OpenTelemetryConfigurationModel(), null, null, null, null, null))
         .extracting(OpenTelemetryConfigurationModel::getDisabled)
         .isNull();
   }
@@ -119,7 +122,7 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
     OpenTelemetryConfigurationModel model =
         new OpenTelemetryConfigurationModel().setDisabled(Boolean.FALSE);
 
-    assertThat(applyDash0Settings(model, "true", null, null, null).getDisabled())
+    assertThat(applyDash0Settings(model, "true", null, null, null, null).getDisabled())
         .as("DASH0_DISABLE is a kill switch; the file must not be able to cancel it")
         .isEqualTo(Boolean.TRUE);
   }
@@ -128,7 +131,7 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
   void touchesNothingElseWhenDisabled() {
     OpenTelemetryConfigurationModel model =
         applyDash0Settings(
-            new OpenTelemetryConfigurationModel(), "true", COLLECTOR_BASE_URL, null, null);
+            new OpenTelemetryConfigurationModel(), "true", COLLECTOR_BASE_URL, null, null, null);
 
     assertThat(model.getResource()).isNull();
     assertThat(model.getTracerProvider()).isNull();
@@ -138,7 +141,7 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
   @Test
   void addsTheDistroAttributesWhenTheFileDeclaresNoResource() {
     OpenTelemetryConfigurationModel model =
-        applyDash0Settings(new OpenTelemetryConfigurationModel(), null, null, null, null);
+        applyDash0Settings(new OpenTelemetryConfigurationModel(), null, null, null, null, null);
 
     assertThat(attributesOf(model))
         .containsEntry("telemetry.distro.name", DistroResource.DISTRO_NAME)
@@ -757,7 +760,7 @@ class Dash0DeclarativeConfigurationCustomizerProviderTest {
   void theDefaultsAttachTheirOwnNodeAndNoExporter() {
     OpenTelemetryConfigurationModel model =
         applyDash0Settings(
-            new OpenTelemetryConfigurationModel(), null, COLLECTOR_BASE_URL, null, null);
+            new OpenTelemetryConfigurationModel(), null, COLLECTOR_BASE_URL, null, null, null);
 
     assertThat(model.getTracerProvider().getSampler().getAlwaysOn()).isNotNull();
     assertThat(model.getPropagator().getCompositeList()).isNotNull();
