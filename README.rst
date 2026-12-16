@@ -36,8 +36,9 @@ Delivery shape
    twenty lines.
 
 Dash0 environment variables
-   ``DASH0_OTEL_COLLECTOR_BASE_URL``, ``DASH0_DISABLE`` and
-   ``DASH0_AWS_RESOURCE_DETECTION`` are implemented.
+   ``DASH0_OTEL_COLLECTOR_BASE_URL``, ``DASH0_DISABLE``,
+   ``DASH0_AWS_RESOURCE_DETECTION`` and ``DASH0_GCP_RESOURCE_DETECTION`` are
+   implemented.
    ``DASH0_AUTOMATIC_SERVICE_NAME``, ``DASH0_BOOTSTRAP_SPAN`` and
    ``DASH0_FLUSH_ON_SIGTERM_SIGINT`` are not, because the upstream agent
    already covers two of them and the third has no Java counterpart. See
@@ -123,6 +124,13 @@ instrumented JVM:
        detector), and keeps the upstream EC2, ECS and EKS providers off while
        ``DASH0_AWS_RESOURCE_DETECTION`` is not ``false``. Under a configuration
        file the same detection runs as the ``dash0_aws`` component.
+   * - ``Dash0GcpResourceProvider``
+     - Reports the Google Cloud attributes of Compute Engine and Cloud Run
+       (the ``dash0_gcp`` detector), and keeps the upstream GCP provider off
+       while ``DASH0_GCP_RESOURCE_DETECTION`` is not ``false``, except on
+       Cloud Functions (1st gen), App Engine and Cloud Run worker pools. Under
+       a configuration file the same detection runs as the ``dash0_gcp``
+       component.
    * - ``Dash0ConfigurationCustomizerProvider``
      - Applies ``DASH0_OTEL_COLLECTOR_BASE_URL`` and ``DASH0_DISABLE``, and
        changes three standard defaults: ``OTEL_TRACES_SAMPLER`` is

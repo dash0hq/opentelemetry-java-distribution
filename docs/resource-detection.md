@@ -31,7 +31,7 @@ If you set the same name with `OTEL_RESOURCE_ATTRIBUTES`, your value wins.
 | `service.instance.id` | a random ID per process |
 | `service.name`, `service.version` | see below |
 
-On AWS the distribution adds the `cloud.*` attributes and more, as [AWS](#aws) describes.
+On AWS and Google Cloud the distribution adds the `cloud.*` attributes and more, as [AWS](#aws) and [Google Cloud](#google-cloud) describe.
 
 `process.command_args` contains the full command line.
 The agent masks the values of system properties with names like `password`, so `-Dpassword=hunter2` is exported as `-Dpassword=***`.
@@ -112,6 +112,50 @@ The upstream Lambda and Elastic Beanstalk detectors still follow `OTEL_RESOURCE_
 On Elastic Beanstalk, `cloud.platform` is `aws_ec2`, and the other Beanstalk attributes stay.
 `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` runs only the detectors it names, so with it `dash0_aws` runs only in place of an upstream EC2, ECS or EKS detector the list names.
 
+## Google Cloud
+
+The distribution detects Google Cloud resources with a detector of its own, named `dash0_gcp`.
+It is on by default.
+Set `DASH0_GCP_RESOURCE_DETECTION=false` to turn it off.
+
+It decides the platform from local files and environment variables, in this order, and stops at the first match:
+
+1. Kubernetes, GKE included: it adds nothing. On GKE the Dash0 operator sets the Google Cloud attributes.
+2. Cloud Functions (1st gen), App Engine and Cloud Run worker pools: it adds nothing. The upstream Google Cloud detector covers them, as [cloud detectors](#cloud-detectors) describes.
+3. A Cloud Run job, when `CLOUD_RUN_JOB` is set.
+4. A Cloud Run service, when `K_SERVICE` and `K_CONFIGURATION` are set. Cloud Run functions are Cloud Run services.
+5. Compute Engine, when `/sys/class/dmi/id/product_name` starts with `Google`.
+
+Off Google Cloud it reads a few files and makes no network call.
+
+| Attribute | On Compute Engine | On Cloud Run |
+|---|---|---|
+| `cloud.provider` | `gcp` | `gcp` |
+| `cloud.platform` | `gcp_compute_engine` | `gcp_cloud_run` |
+| `cloud.account.id` | the project ID | the project ID |
+| `cloud.region` | the instance's | the service's or the job's |
+| `cloud.availability_zone` | the instance's | |
+| `cloud.resource_id` | `//compute.googleapis.com/projects/<project>/zones/<zone>/instances/<instance name>` | `//run.googleapis.com/projects/<project>/locations/<region>/services/<service>`, or `jobs/<job>` for a job |
+| `host.id`, `host.name`, `host.type`, `host.image.name` | the instance ID, name, machine type and image | |
+| `gcp.gce.instance.name`, `gcp.gce.instance.hostname` | the instance's | |
+| `gcp.gce.instance_group_manager.name`, and `.zone` or `.region` | the managed instance group, if the instance is in one | |
+| `faas.name`, `faas.version` | | the service and its revision, or the job |
+| `faas.instance` | | the instance ID |
+| `gcp.cloud_run.job.execution`, `gcp.cloud_run.job.task_index` | | the job's execution and task |
+
+Except for the platform and what Cloud Run sets in environment variables, the attributes come from the metadata server.
+The agent calls it while the JVM starts, at `169.254.169.254` or the host in `GCE_METADATA_HOST`, and gives up after 1 second.
+If the calls fail, the attributes from environment variables are kept, which on Compute Engine are only `cloud.provider` and `cloud.platform`.
+
+Its values replace those of the detectors above, so on Compute Engine `host.id` is the instance ID and `host.name` is the instance name.
+Values you set with `OTEL_RESOURCE_ATTRIBUTES` win over it.
+
+While it is on, the upstream Google Cloud detector stays off, even with `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` or when `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` names it, and the agent logs a warning that names `DASH0_GCP_RESOURCE_DETECTION`.
+On Cloud Functions (1st gen), App Engine and Cloud Run worker pools the upstream detector still follows `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED`.
+`dash0_gcp` runs whatever `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` and `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` list, including with `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS=none`.
+Only `DASH0_GCP_RESOURCE_DETECTION=false` turns it off.
+If `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` names it, the agent logs a warning and keeps it on.
+
 ## Cloud detectors
 
 The cloud detectors are off by default, as they are in the upstream agent.
@@ -121,7 +165,7 @@ Turn on the group for the cloud a workload runs on:
 |---|---|
 | `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true` | Elastic Beanstalk, Lambda, and with `DASH0_AWS_RESOURCE_DETECTION=false` also EC2, ECS and EKS |
 | `OTEL_RESOURCE_PROVIDERS_AZURE_ENABLED=true` | Azure VM, App Service, Functions |
-| `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` | Google Cloud, including GCE, GKE, Cloud Run, Cloud Functions and App Engine |
+| `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` | Google Cloud on Cloud Functions (1st gen), App Engine and Cloud Run worker pools, and with `DASH0_GCP_RESOURCE_DETECTION=false` everywhere, including GCE, GKE and Cloud Run |
 | `OTEL_RESOURCE_PROVIDERS_CLOUDFOUNDRY_ENABLED=true` | Cloud Foundry |
 
 The matching system property is `-Dotel.resource.providers.aws.enabled=true`, and so on for the others.
@@ -134,7 +178,7 @@ The other detectors only read environment variables or local files.
 
 Only one of the AWS, Azure and Google Cloud detectors applies per process.
 The first one that finds its cloud sets the `cloud.*` attributes, and the others are skipped.
-[`dash0_aws`](#aws) runs after them all, and adds nothing off AWS.
+[`dash0_aws`](#aws) and [`dash0_gcp`](#google-cloud) run after them all, and each adds nothing off its own cloud.
 
 On Azure App Service and Azure Functions, the `azure` group sets `service.name` from `WEBSITE_SITE_NAME`.
 That replaces a name the JVM would otherwise get from Spring, the manifest or the jar file.
@@ -159,9 +203,9 @@ It runs only the detectors it names and switches off all others, including the o
 
 ## `host.id`
 
-`host.id` is off by default, except on EC2 and ECS on EC2, where [`dash0_aws`](#aws) sets it to the instance ID.
+`host.id` is off by default, except on EC2 and ECS on EC2, where [`dash0_aws`](#aws) sets it to the instance ID, and on Compute Engine, where [`dash0_gcp`](#google-cloud) does.
 Turn it on with `OTEL_RESOURCE_PROVIDERS_HOST_ID_ENABLED=true`.
-That changes nothing where `dash0_aws` already set it.
+That changes nothing where `dash0_aws` or `dash0_gcp` already set it.
 
 On Linux it is read from `/etc/machine-id`.
 That suits a host where a Dash0 Linux package installed the agent.
@@ -182,7 +226,8 @@ These run instead:
 
 - the detectors the file names under `resource.detection/development`, from the table below
 - `host`, `process` and `service`, which the distribution adds when the file does not name them
-- `dash0_aws`, which the distribution adds after every other detector when the file does not name it
+- `dash0_aws`, which the distribution adds before `dash0_gcp` when the file does not name it
+- `dash0_gcp`, which the distribution adds last, moving it to the end when the file names it earlier
 - the agent's own detector for `telemetry.distro.*`, whose values the Dash0 ones replace
 
 The attributes differ from the ones above in three ways:
@@ -203,14 +248,19 @@ The attributes differ from the ones above in three ways:
 | `dash0_aws` | the [AWS](#aws) attributes |
 | `dash0_aws_lambda` | the attributes of the upstream Lambda detector |
 | `dash0_aws_beanstalk` | the attributes of the upstream Elastic Beanstalk detector |
+| `dash0_gcp` | the [Google Cloud](#google-cloud) attributes |
 
 A later detector in the list overwrites an earlier one.
 List `service` after `jar`, `manifest` and `spring`, so that `OTEL_SERVICE_NAME` wins when it is set.
 Without `jar`, `manifest` and `spring`, a JVM that sets no `OTEL_SERVICE_NAME` reports `unknown_service:java`.
 
 The upstream `aws` detector runs the EC2, ECS, EKS, Elastic Beanstalk and Lambda detectors together.
-When a file names it, the distribution puts `dash0_aws_beanstalk` and `dash0_aws_lambda` in its place, adds `dash0_aws` at the end, and logs a warning.
+When a file names it, the distribution puts `dash0_aws_beanstalk` and `dash0_aws_lambda` in its place, adds `dash0_aws` near the end, and logs a warning.
 With `DASH0_AWS_RESOURCE_DETECTION=false`, it leaves `aws` as the file wrote it, and removes `dash0_aws` if the file names it, with a warning.
+
+When a file names the upstream `gcp` detector, the distribution removes it and logs a warning, and `dash0_gcp` runs instead.
+On Cloud Functions (1st gen), App Engine and Cloud Run worker pools it keeps `gcp`.
+With `DASH0_GCP_RESOURCE_DETECTION=false`, it leaves `gcp` as the file wrote it, and removes `dash0_gcp` if the file names it, with a warning.
 A detector name the agent does not know stops it from starting.
 
 `OTEL_RESOURCE_ATTRIBUTES` applies only when the file refers to it, as the file from the Dash0 Linux packages does.
