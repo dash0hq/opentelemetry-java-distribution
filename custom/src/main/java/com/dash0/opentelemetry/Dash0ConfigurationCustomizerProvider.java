@@ -5,6 +5,7 @@
 package com.dash0.opentelemetry;
 
 import com.dash0.opentelemetry.aws.UpstreamAwsResourceProviders;
+import com.dash0.opentelemetry.gcp.UpstreamGcpResourceProviders;
 import com.google.auto.service.AutoService;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizer;
 import io.opentelemetry.sdk.autoconfigure.spi.AutoConfigurationCustomizerProvider;
@@ -48,6 +49,8 @@ public final class Dash0ConfigurationCustomizerProvider
     autoConfiguration.addPropertiesCustomizer(Dash0ConfigurationCustomizerProvider::dash0Overrides);
     autoConfiguration.addPropertiesCustomizer(
         UpstreamAwsResourceProviders::replacedWhileAwsDetectionIsOn);
+    autoConfiguration.addPropertiesCustomizer(
+        UpstreamGcpResourceProviders::replacedWhileGcpDetectionIsOn);
   }
 
   static Map<String, String> dash0Defaults() {
