@@ -9,6 +9,7 @@ Every `OTEL_*` variable and `-Dotel.*` system property works as it does with the
 | `DASH0_OTEL_COLLECTOR_BASE_URL` | Sets the OTLP endpoint, unless `OTEL_EXPORTER_OTLP_ENDPOINT` is set. |
 | `DASH0_DISABLE` | Set to `true` to stop all recording and export. |
 | `DASH0_AWS_RESOURCE_DETECTION` | Set to `false` to turn off AWS resource detection. |
+| `DASH0_GCP_RESOURCE_DETECTION` | Set to `false` to turn off Google Cloud resource detection. |
 
 `DASH0_AUTOMATIC_SERVICE_NAME`, `DASH0_BOOTSTRAP_SPAN` and `DASH0_FLUSH_ON_SIGTERM_SIGINT` from the Node.js and Python distributions are not supported.
 The agent already names the service, as [resource detection](resource-detection#how-the-service-name-is-chosen) describes, and flushes on shutdown.
@@ -40,6 +41,16 @@ The upstream AWS detectors then work as they do in the upstream agent.
 
 Only the value `false` counts, in any case and with surrounding spaces ignored.
 It also applies under a configuration file, even one that names the `dash0_aws` detector.
+
+### `DASH0_GCP_RESOURCE_DETECTION`
+
+The distribution adds Google Cloud resource attributes on Compute Engine and Cloud Run, as [resource detection](resource-detection#google-cloud) describes.
+Set `DASH0_GCP_RESOURCE_DETECTION=false` to turn that off.
+The upstream Google Cloud detector then works as it does in the upstream agent.
+It is the only setting that does: `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` and `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` leave it on.
+
+Only the value `false` counts, in any case and with surrounding spaces ignored.
+It also applies under a configuration file, even one that names the `dash0_gcp` detector.
 
 ## Changed defaults
 
@@ -181,6 +192,7 @@ Check a file against the agent version before you roll it out to a host.
 | The Dash0 resource attributes | Added to `resource.attributes` unless the file sets the same names. |
 | The `host`, `process` and `service` detectors | Added unless the file names them. |
 | The `dash0_aws` detector | Added after the other detectors unless the file names it, and put in place of the upstream `aws` detector. `DASH0_AWS_RESOURCE_DETECTION=false` removes it. |
+| The `dash0_gcp` detector | Runs last, even when the file names it earlier, and replaces the upstream `gcp` detector. `DASH0_GCP_RESOURCE_DETECTION=false` removes it. |
 
 `DASH0_OTEL_COLLECTOR_BASE_URL` never adds an exporter.
 To have it set the endpoint, declare the exporter in the file and leave `endpoint` out:
