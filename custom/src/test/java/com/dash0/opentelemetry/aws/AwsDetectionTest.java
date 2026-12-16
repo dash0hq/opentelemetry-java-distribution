@@ -8,6 +8,7 @@ import static com.dash0.opentelemetry.aws.AwsFixturesTest.asMap;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.entry;
 
+import com.dash0.opentelemetry.cloud.Json;
 import io.opentelemetry.api.common.Attributes;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;

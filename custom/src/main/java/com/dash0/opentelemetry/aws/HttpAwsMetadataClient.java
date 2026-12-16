@@ -4,25 +4,17 @@
  */
 package com.dash0.opentelemetry.aws;
 
-import java.io.ByteArrayOutputStream;
+import com.dash0.opentelemetry.cloud.Json;
+import com.dash0.opentelemetry.cloud.MetadataHttp;
 import java.io.IOException;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.Proxy;
-import java.net.URL;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.Map;
-import java.util.concurrent.TimeUnit;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
 /**
- * Calls the ECS task metadata endpoint and IMDSv2 over HTTP, without retries and without a proxy.
- *
- * <p>One deadline covers all the calls of one lookup. The calls run on a daemon thread, so the
- * caller waits no longer than the deadline even when a server accepts the connection and then
- * answers slowly or not at all.
+ * Calls the ECS task metadata endpoint and IMDSv2 through {@link MetadataHttp}, one daemon thread
+ * per lookup. One deadline covers all the calls of one lookup.
  */
 final class HttpAwsMetadataClient implements AwsMetadataClient {
 
@@ -30,7 +22,6 @@ final class HttpAwsMetadataClient implements AwsMetadataClient {
   static final int TIMEOUT_MILLIS = 1000;
 
   private static final String IMDS_TOKEN_TTL_SECONDS = "60";
-  private static final int MAX_BODY_BYTES = 1 << 20;
 
   private static final Logger logger = Logger.getLogger(HttpAwsMetadataClient.class.getName());
 
@@ -46,7 +37,7 @@ final class HttpAwsMetadataClient implements AwsMetadataClient {
 
   @Override
   public EcsMetadata ecsMetadata(String uri) {
-    long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+    long deadline = MetadataHttp.deadlineAfter(timeoutMillis);
     EcsLookup lookup = new EcsLookup(uri, deadline);
     runUntil(lookup, deadline);
     return lookup.result;
@@ -54,7 +45,7 @@ final class HttpAwsMetadataClient implements AwsMetadataClient {
 
   @Override
   public ImdsMetadata imds(String endpoint, ImdsRequest request) {
-    long deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMillis);
+    long deadline = MetadataHttp.deadlineAfter(timeoutMillis);
     ImdsLookup lookup = new ImdsLookup(endpoint, request, deadline);
     runUntil(lookup, deadline);
     return new ImdsMetadata(lookup.identityDocument, lookup.hostname, lookup.partition);
@@ -62,18 +53,8 @@ final class HttpAwsMetadataClient implements AwsMetadataClient {
 
   /** Runs {@code lookup} on a daemon thread and waits for it until {@code deadlineNanos}. */
   private static void runUntil(Runnable lookup, long deadlineNanos) {
-    Thread worker = new Thread(lookup, "dash0-aws-metadata");
-    worker.setDaemon(true);
-    worker.start();
-    try {
-      long remaining = deadlineNanos - System.nanoTime();
-      if (remaining > 0) {
-        TimeUnit.NANOSECONDS.timedJoin(worker, remaining);
-      }
-    } catch (InterruptedException e) {
-      Thread.currentThread().interrupt();
-    }
-    if (worker.isAlive()) {
+    if (!MetadataHttp.runUntil(
+        Collections.singletonList(lookup), deadlineNanos, "dash0-aws-metadata")) {
       logger.log(Level.FINE, "AWS metadata lookup passed its deadline");
     }
   }
@@ -172,42 +153,6 @@ final class HttpAwsMetadataClient implements AwsMetadataClient {
   private static String request(
       String method, String url, Map<String, String> headers, long deadlineNanos)
       throws IOException {
-    long remainingMillis = TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime());
-    if (remainingMillis <= 0) {
-      throw new IOException("deadline passed before " + method + " " + url);
-    }
-    HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection(Proxy.NO_PROXY);
-    try {
-      connection.setRequestMethod(method);
-      connection.setConnectTimeout((int) remainingMillis);
-      connection.setReadTimeout((int) remainingMillis);
-      connection.setUseCaches(false);
-      connection.setInstanceFollowRedirects(false);
-      for (Map.Entry<String, String> header : headers.entrySet()) {
-        connection.setRequestProperty(header.getKey(), header.getValue());
-      }
-      int status = connection.getResponseCode();
-      if (status < 200 || status >= 300) {
-        throw new IOException(method + " " + url + " returned " + status);
-      }
-      try (InputStream body = connection.getInputStream()) {
-        return readBody(body);
-      }
-    } finally {
-      connection.disconnect();
-    }
-  }
-
-  private static String readBody(InputStream body) throws IOException {
-    ByteArrayOutputStream bytes = new ByteArrayOutputStream();
-    byte[] buffer = new byte[8192];
-    int read;
-    while ((read = body.read(buffer)) != -1) {
-      bytes.write(buffer, 0, read);
-      if (bytes.size() > MAX_BODY_BYTES) {
-        throw new IOException("response body is larger than " + MAX_BODY_BYTES + " bytes");
-      }
-    }
-    return new String(bytes.toByteArray(), StandardCharsets.UTF_8);
+    return MetadataHttp.request(method, url, headers, Collections.emptyMap(), deadlineNanos);
   }
 }

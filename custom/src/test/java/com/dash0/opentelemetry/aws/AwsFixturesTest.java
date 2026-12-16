@@ -6,6 +6,7 @@ package com.dash0.opentelemetry.aws;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.dash0.opentelemetry.cloud.Json;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import java.io.IOException;
