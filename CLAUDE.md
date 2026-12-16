@@ -144,6 +144,8 @@ What guards what:
 | Any of them, through the extension rather than the agent | `ExtensionRuntimeTest`, `DeclarativeConfigurationTest`, `DefaultConfigurationFileTest` |
 | The `dash0_aws` detector against every shared AWS fixture | `AwsFixturesTest` |
 | `dash0_aws` and the upstream AWS detectors in a real JVM, on both paths | `AwsResourceDetectionTest` |
+| The `dash0_gcp` detector against every shared GCP fixture | `GcpFixturesTest` |
+| `dash0_gcp` and the upstream GCP detector in a real JVM, on both paths | `GcpResourceDetectionTest` |
 | Export actually leaving the process | `examples/dash0-distro-java/verify.sh` |
 
 Two habits these tests encode, both learned the hard way. Assert a presence
@@ -192,6 +194,7 @@ repositories' source files, and do not explain how the agent works inside.
 | `docs/configuration.md` | `gradle/libs.versions.toml` | On every agent bump, that each `otel.instrumentation.*.experimental.*` name it documents still exists upstream; `MdcAttributeCaptureTest` asserts the three it recommends |
 | `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/DistroResource.java` | Attributes emitted and ordering behaviour |
 | `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/aws/**` | The AWS attributes, the opt-out and which upstream AWS detectors are replaced |
+| `docs/resource-detection.md` | `custom/src/main/java/com/dash0/opentelemetry/gcp/**` | The Google Cloud attributes, the opt-out and where the upstream GCP detector is replaced |
 | `docs/auto-instrumentation.md` | `gradle/libs.versions.toml` | The upstream agent version, which determines the instrumentation set, in the text and in the supported-libraries link |
 | `docs/kubernetes-injection.md` | the Dash0 operator's `images/instrumentation/jvm` | How the agent is delivered and activated |
 
