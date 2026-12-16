@@ -4,18 +4,17 @@
  */
 package com.dash0.opentelemetry.aws;
 
-import static com.dash0.opentelemetry.aws.Json.member;
-import static com.dash0.opentelemetry.aws.Json.string;
+import static com.dash0.opentelemetry.cloud.Json.member;
+import static com.dash0.opentelemetry.cloud.Json.string;
 
 import com.dash0.opentelemetry.aws.AwsMetadataClient.EcsMetadata;
 import com.dash0.opentelemetry.aws.AwsMetadataClient.ImdsMetadata;
 import com.dash0.opentelemetry.aws.AwsMetadataClient.ImdsRequest;
+import com.dash0.opentelemetry.cloud.CloudDetection;
+import com.dash0.opentelemetry.cloud.Json;
 import io.opentelemetry.api.common.AttributeKey;
 import io.opentelemetry.api.common.Attributes;
 import io.opentelemetry.api.common.AttributesBuilder;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Collections;
 import java.util.List;
@@ -78,7 +77,6 @@ final class AwsDetection {
 
   static final String DEFAULT_IMDS_ENDPOINT = "http://169.254.169.254";
 
-  private static final String KUBERNETES_HOSTS_HEADER = "# Kubernetes-managed hosts file";
   private static final String DMI_DIRECTORY = "sys/class/dmi/id";
   private static final String HYPERVISOR_UUID_FILE = "sys/hypervisor/uuid";
   private static final String INSTANCE_DATA_FILE = "run/cloud-init/instance-data.json";
@@ -110,7 +108,8 @@ final class AwsDetection {
   }
 
   private Attributes detect() {
-    if (isKubernetes() || variable("AWS_LAMBDA_FUNCTION_NAME") != null) {
+    if (CloudDetection.isKubernetes(root, environment)
+        || variable("AWS_LAMBDA_FUNCTION_NAME") != null) {
       return Attributes.empty();
     }
     String ecsUri = variable("ECS_CONTAINER_METADATA_URI_V4");
@@ -122,14 +121,6 @@ final class AwsDetection {
       return detectEc2(dmi);
     }
     return Attributes.empty();
-  }
-
-  private boolean isKubernetes() {
-    if (variable("KUBERNETES_SERVICE_HOST") != null) {
-      return true;
-    }
-    String hosts = readFile("etc/hosts");
-    return hosts != null && hosts.startsWith(KUBERNETES_HOSTS_HEADER);
   }
 
   private boolean isEc2(Dmi dmi) {
@@ -374,16 +365,12 @@ final class AwsDetection {
 
   /** Returns the content of {@code relativePath} under the root, or null if it is unreadable. */
   private String readFile(String relativePath) {
-    try {
-      return new String(Files.readAllBytes(root.resolve(relativePath)), StandardCharsets.UTF_8);
-    } catch (IOException | RuntimeException e) {
-      return null;
-    }
+    return CloudDetection.readFile(root, relativePath);
   }
 
   /** Returns the trimmed value of the environment variable {@code name}, or null if blank. */
   private String variable(String name) {
-    return trimmed(environment.get(name));
+    return CloudDetection.variable(environment, name);
   }
 
   private static void putIfPresent(
@@ -403,11 +390,7 @@ final class AwsDetection {
   }
 
   static String trimmed(String value) {
-    if (value == null) {
-      return null;
-    }
-    String result = value.trim();
-    return result.isEmpty() ? null : result;
+    return CloudDetection.trimmed(value);
   }
 
   /** The DMI fields the detection reads, trimmed, each null when its file is absent. */
