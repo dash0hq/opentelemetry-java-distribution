@@ -2,18 +2,18 @@
  * SPDX-FileCopyrightText: Copyright 2026 Dash0 Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-package com.dash0.opentelemetry.aws;
+package com.dash0.opentelemetry.cloud;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
 /** Writes the values {@link Json#parse} returns back as JSON text. */
-final class JsonWriter {
+public final class JsonWriter {
 
   private JsonWriter() {}
 
-  static String write(Object value) {
+  public static String write(Object value) {
     StringBuilder builder = new StringBuilder();
     append(builder, value);
     return builder.toString();

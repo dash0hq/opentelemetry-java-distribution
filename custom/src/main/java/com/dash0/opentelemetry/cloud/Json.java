@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: Copyright 2026 Dash0 Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-package com.dash0.opentelemetry.aws;
+package com.dash0.opentelemetry.cloud;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
@@ -14,7 +14,7 @@ import java.util.Map;
  * Parses JSON documents into {@link Map}, {@link List}, {@link String}, {@link BigDecimal}, {@link
  * Boolean} and null.
  */
-final class Json {
+public final class Json {
 
   private final String text;
   private int position;
@@ -28,7 +28,7 @@ final class Json {
    *
    * @throws IllegalArgumentException if {@code text} is not one well-formed JSON value
    */
-  static Object parse(String text) {
+  public static Object parse(String text) {
     Json parser = new Json(text);
     Object value = parser.readValue();
     parser.skipWhitespace();
@@ -39,7 +39,7 @@ final class Json {
   }
 
   /** Returns the member {@code name} of {@code value}, or null when it is not an object. */
-  static Object member(Object value, String name) {
+  public static Object member(Object value, String name) {
     return value instanceof Map ? ((Map<?, ?>) value).get(name) : null;
   }
 
@@ -47,7 +47,7 @@ final class Json {
    * Returns {@code value} as a trimmed string when it is a string or a number that is not blank, or
    * null otherwise.
    */
-  static String string(Object value) {
+  public static String string(Object value) {
     String result = null;
     if (value instanceof String) {
       result = ((String) value).trim();

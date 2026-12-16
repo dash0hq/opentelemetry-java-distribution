@@ -2,7 +2,7 @@
  * SPDX-FileCopyrightText: Copyright 2026 Dash0 Inc.
  * SPDX-License-Identifier: Apache-2.0
  */
-package com.dash0.opentelemetry.aws;
+package com.dash0.opentelemetry.cloud;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
