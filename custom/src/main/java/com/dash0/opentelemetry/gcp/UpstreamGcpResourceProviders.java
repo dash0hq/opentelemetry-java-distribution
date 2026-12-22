@@ -15,7 +15,8 @@ import java.util.logging.Logger;
 /**
  * Replaces the upstream GCP resource provider with {@code dash0_gcp} on an SDK configured from the
  * environment, while {@code DASH0_GCP_RESOURCE_DETECTION} is not {@code false}. On Cloud Functions
- * (1st gen), App Engine and Cloud Run worker pools the upstream provider stays as configured.
+ * (1st gen), App Engine, and Cloud Run worker pools and instances the upstream provider stays as
+ * configured.
  */
 public final class UpstreamGcpResourceProviders {
 

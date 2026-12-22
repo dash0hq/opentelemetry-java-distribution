@@ -36,8 +36,8 @@ public final class Dash0GcpResource {
 
   /**
    * Returns whether {@code dash0_gcp} takes the place of the upstream GCP detector on this process:
-   * always, except on the GCP platforms it leaves to upstream (Cloud Functions 1st gen, App Engine
-   * and Cloud Run worker pools). Decided from the environment and local files only.
+   * always, except on the GCP platforms it leaves to upstream (Cloud Functions 1st gen, App Engine,
+   * and Cloud Run worker pools and instances). Decided from the environment and local files only.
    */
   public static boolean replacesTheUpstreamDetector() {
     return replacesTheUpstreamDetector(Paths.get("/"), System.getenv());

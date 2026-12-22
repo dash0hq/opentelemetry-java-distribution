@@ -29,7 +29,7 @@ final class GcpDetection {
   /** Where the process runs, as far as {@code dash0_gcp} is concerned. */
   enum Platform {
     KUBERNETES,
-    /** Cloud Functions (1st gen), App Engine or a Cloud Run worker pool. */
+    /** Cloud Functions (1st gen), App Engine, or a Cloud Run worker pool or instance. */
     OUT_OF_SCOPE,
     CLOUD_RUN_JOB,
     CLOUD_RUN_SERVICE,
@@ -133,7 +133,8 @@ final class GcpDetection {
     }
     if ((isSet(environment, "FUNCTION_TARGET") && !isSet(environment, "K_CONFIGURATION"))
         || isSet(environment, "GAE_SERVICE")
-        || isSet(environment, "CLOUD_RUN_WORKER_POOL")) {
+        || isSet(environment, "CLOUD_RUN_WORKER_POOL")
+        || isSet(environment, "CLOUD_RUN_INSTANCE")) {
       return Platform.OUT_OF_SCOPE;
     }
     if (isSet(environment, "CLOUD_RUN_JOB")) {
