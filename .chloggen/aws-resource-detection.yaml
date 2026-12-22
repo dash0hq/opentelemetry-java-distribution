@@ -18,6 +18,8 @@ issues: [1]
 subtext: |
   It replaces the upstream EC2, ECS and EKS detectors, with or without a
   configuration file. Set DASH0_AWS_RESOURCE_DETECTION=false to turn it off.
+  It is the only setting that does: OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS and
+  OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS leave it on.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]'. Include 'user' if the change is relevant to end users.
