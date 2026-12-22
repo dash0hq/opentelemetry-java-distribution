@@ -121,10 +121,10 @@ Set `DASH0_GCP_RESOURCE_DETECTION=false` to turn it off.
 It decides the platform from local files and environment variables, in this order, and stops at the first match:
 
 1. Kubernetes, GKE included: it adds nothing. On GKE the Dash0 operator sets the Google Cloud attributes.
-2. Cloud Functions (1st gen), App Engine and Cloud Run worker pools: it adds nothing. The upstream Google Cloud detector covers them, as [cloud detectors](#cloud-detectors) describes.
+2. Cloud Functions (1st gen), App Engine, and Cloud Run worker pools and instances: it adds nothing. The upstream Google Cloud detector covers them, as [cloud detectors](#cloud-detectors) describes.
 3. A Cloud Run job, when `CLOUD_RUN_JOB` is set.
 4. A Cloud Run service, when `K_SERVICE` and `K_CONFIGURATION` are set. Cloud Run functions are Cloud Run services.
-5. Compute Engine, when `/sys/class/dmi/id/product_name` starts with `Google`.
+5. Compute Engine, when `/sys/class/dmi/id/product_name` starts with `Google`. Windows has no such file, so on a Windows VM it adds nothing.
 
 Off Google Cloud it reads a few files and makes no network call.
 
@@ -151,7 +151,7 @@ Its values replace those of the detectors above, so on Compute Engine `host.id` 
 Values you set with `OTEL_RESOURCE_ATTRIBUTES` win over it.
 
 While it is on, the upstream Google Cloud detector stays off, even with `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` or when `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` names it, and the agent logs a warning that names `DASH0_GCP_RESOURCE_DETECTION`.
-On Cloud Functions (1st gen), App Engine and Cloud Run worker pools the upstream detector still follows `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED`.
+On Cloud Functions (1st gen), App Engine, and Cloud Run worker pools and instances the upstream detector still follows `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED`.
 `dash0_gcp` runs whatever `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` and `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` list, including with `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS=none`.
 Only `DASH0_GCP_RESOURCE_DETECTION=false` turns it off.
 If `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` names it, the agent logs a warning and keeps it on.
@@ -165,7 +165,7 @@ Turn on the group for the cloud a workload runs on:
 |---|---|
 | `OTEL_RESOURCE_PROVIDERS_AWS_ENABLED=true` | Elastic Beanstalk, Lambda, and with `DASH0_AWS_RESOURCE_DETECTION=false` also EC2, ECS and EKS |
 | `OTEL_RESOURCE_PROVIDERS_AZURE_ENABLED=true` | Azure VM, App Service, Functions |
-| `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` | Google Cloud on Cloud Functions (1st gen), App Engine and Cloud Run worker pools, and with `DASH0_GCP_RESOURCE_DETECTION=false` everywhere, including GCE, GKE and Cloud Run |
+| `OTEL_RESOURCE_PROVIDERS_GCP_ENABLED=true` | Google Cloud on Cloud Functions (1st gen), App Engine, and Cloud Run worker pools and instances, and with `DASH0_GCP_RESOURCE_DETECTION=false` everywhere, including GCE, GKE and Cloud Run |
 | `OTEL_RESOURCE_PROVIDERS_CLOUDFOUNDRY_ENABLED=true` | Cloud Foundry |
 
 The matching system property is `-Dotel.resource.providers.aws.enabled=true`, and so on for the others.
@@ -259,7 +259,7 @@ When a file names it, the distribution puts `dash0_aws_beanstalk` and `dash0_aws
 With `DASH0_AWS_RESOURCE_DETECTION=false`, it leaves `aws` as the file wrote it, and removes `dash0_aws` if the file names it, with a warning.
 
 When a file names the upstream `gcp` detector, the distribution removes it and logs a warning, and `dash0_gcp` runs instead.
-On Cloud Functions (1st gen), App Engine and Cloud Run worker pools it keeps `gcp`.
+On Cloud Functions (1st gen), App Engine, and Cloud Run worker pools and instances it keeps `gcp`.
 With `DASH0_GCP_RESOURCE_DETECTION=false`, it leaves `gcp` as the file wrote it, and removes `dash0_gcp` if the file names it, with a warning.
 A detector name the agent does not know stops it from starting.
 
