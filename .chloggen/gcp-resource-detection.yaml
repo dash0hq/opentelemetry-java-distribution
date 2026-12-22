@@ -17,9 +17,9 @@ issues: [1]
 # the document. Use pipe (|) for multiline entries.
 subtext: |
   It replaces the upstream Google Cloud detector, with or without a
-  configuration file, except on Cloud Functions (1st gen), App Engine and
-  Cloud Run worker pools. Off Google Cloud it makes no network call. Set
-  DASH0_GCP_RESOURCE_DETECTION=false to turn it off.
+  configuration file, except on Cloud Functions (1st gen), App Engine, and
+  Cloud Run worker pools and instances. Off Google Cloud it makes no network
+  call. Set DASH0_GCP_RESOURCE_DETECTION=false to turn it off.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]'. Include 'user' if the change is relevant to end users.

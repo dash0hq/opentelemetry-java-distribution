@@ -128,9 +128,9 @@ instrumented JVM:
      - Reports the Google Cloud attributes of Compute Engine and Cloud Run
        (the ``dash0_gcp`` detector), and keeps the upstream GCP provider off
        while ``DASH0_GCP_RESOURCE_DETECTION`` is not ``false``, except on
-       Cloud Functions (1st gen), App Engine and Cloud Run worker pools. Under
-       a configuration file the same detection runs as the ``dash0_gcp``
-       component.
+       Cloud Functions (1st gen), App Engine, and Cloud Run worker pools and
+       instances. Under a configuration file the same detection runs as the
+       ``dash0_gcp`` component.
    * - ``Dash0ConfigurationCustomizerProvider``
      - Applies ``DASH0_OTEL_COLLECTOR_BASE_URL`` and ``DASH0_DISABLE``, and
        changes three standard defaults: ``OTEL_TRACES_SAMPLER`` is
