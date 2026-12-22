@@ -1,0 +1,27 @@
+# One of 'breaking', 'deprecation', 'new_component', 'enhancement', 'bug_fix'.
+change_type: enhancement
+
+# A single word describing the area of concern (e.g. custom, agent,
+# agentextension, resource, packaging, deps, ci, release, docs).
+component: resource
+
+# A brief description of the change. Surround your text with quotes ("") if it
+# needs to start with a backtick (`).
+note: Detect Google Cloud resources on Compute Engine and Cloud Run by default with the `dash0_gcp` detector
+
+# Not rendered; see .chloggen/TEMPLATE.yaml.
+issues: [1]
+
+# (Optional) One or more lines of additional information to render under the
+# primary note. These lines are padded with 2 spaces and inserted directly into
+# the document. Use pipe (|) for multiline entries.
+subtext: |
+  It replaces the upstream Google Cloud detector, with or without a
+  configuration file, except on Cloud Functions (1st gen), App Engine, and
+  Cloud Run worker pools and instances. Off Google Cloud it makes no network
+  call. Set DASH0_GCP_RESOURCE_DETECTION=false to turn it off.
+
+# Optional: The change log or logs in which this entry should be included.
+# e.g. '[user]'. Include 'user' if the change is relevant to end users.
+# Default: '[user]'
+change_logs: []

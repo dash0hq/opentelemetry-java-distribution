@@ -4,6 +4,7 @@
  */
 package com.dash0.opentelemetry.aws;
 
+import com.dash0.opentelemetry.cloud.CloudDetection;
 import io.opentelemetry.sdk.resources.Resource;
 import java.nio.file.Paths;
 import java.util.logging.Level;
@@ -28,7 +29,7 @@ public final class Dash0AwsResource {
    * off.
    */
   public static boolean isEnabled(String value) {
-    return value == null || !"false".equalsIgnoreCase(value.trim());
+    return CloudDetection.isEnabled(value);
   }
 
   /**

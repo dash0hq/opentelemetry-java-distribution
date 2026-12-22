@@ -4,6 +4,8 @@
  */
 package com.dash0.opentelemetry.aws;
 
+import com.dash0.opentelemetry.cloud.Json;
+import com.dash0.opentelemetry.cloud.JsonWriter;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
 import java.io.IOException;

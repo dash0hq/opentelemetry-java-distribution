@@ -4,6 +4,7 @@
  */
 package com.dash0.opentelemetry.aws;
 
+import com.dash0.opentelemetry.cloud.CloudDetection;
 import com.google.auto.service.AutoService;
 import io.opentelemetry.sdk.autoconfigure.spi.ConfigProperties;
 import io.opentelemetry.sdk.autoconfigure.spi.Ordered;
@@ -19,15 +20,10 @@ import io.opentelemetry.sdk.resources.Resource;
 @AutoService(ResourceProvider.class)
 public final class Dash0AwsResourceProvider implements ResourceProvider, Ordered {
 
-  /**
-   * Applied after every upstream provider that sets {@code cloud.*} or {@code host.*}, so these
-   * values win over theirs, and before the environment resource at {@code Integer.MAX_VALUE - 1},
-   * so {@code OTEL_RESOURCE_ATTRIBUTES} wins over these. The upstream {@code host.id} provider at
-   * the same order fills {@code host.id} only when it is still absent.
-   */
+  /** Returns {@link CloudDetection#PROVIDER_ORDER}. */
   @Override
   public int order() {
-    return Integer.MAX_VALUE - 2;
+    return CloudDetection.PROVIDER_ORDER;
   }
 
   /**
