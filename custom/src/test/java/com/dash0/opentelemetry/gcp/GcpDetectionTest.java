@@ -79,7 +79,8 @@ class GcpDetectionTest {
   }
 
   @ParameterizedTest
-  @ValueSource(strings = {"GAE_SERVICE", "CLOUD_RUN_WORKER_POOL", "FUNCTION_TARGET"})
+  @ValueSource(
+      strings = {"GAE_SERVICE", "CLOUD_RUN_WORKER_POOL", "CLOUD_RUN_INSTANCE", "FUNCTION_TARGET"})
   void leavesTheOutOfScopePlatformsAloneEvenOnGoogleHardware(String variable) throws IOException {
     productName("Google Compute Engine");
     environment.put(variable, "value");
@@ -215,15 +216,27 @@ class GcpDetectionTest {
   }
 
   @Test
-  void replacesTheUpstreamDetectorExceptOnTheOutOfScopePlatforms() throws IOException {
+  void replacesTheUpstreamDetectorOnComputeEngineAndKubernetes() throws IOException {
     productName("Google Compute Engine");
     assertThat(Dash0GcpResource.replacesTheUpstreamDetector(root, environment)).isTrue();
 
     environment.put("KUBERNETES_SERVICE_HOST", "10.0.0.1");
     assertThat(Dash0GcpResource.replacesTheUpstreamDetector(root, environment)).isTrue();
+  }
 
-    environment.remove("KUBERNETES_SERVICE_HOST");
-    environment.put("GAE_SERVICE", "default");
+  @Test
+  void replacesTheUpstreamDetectorWithoutSysfs() {
+    assertThat(GcpDetection.platform(root, environment)).isEqualTo(Platform.NONE);
+    assertThat(Dash0GcpResource.replacesTheUpstreamDetector(root, environment)).isTrue();
+  }
+
+  @ParameterizedTest
+  @ValueSource(
+      strings = {"GAE_SERVICE", "CLOUD_RUN_WORKER_POOL", "CLOUD_RUN_INSTANCE", "FUNCTION_TARGET"})
+  void keepsTheUpstreamDetectorOnTheOutOfScopePlatforms(String variable) throws IOException {
+    productName("Google Compute Engine");
+    environment.put(variable, "value");
+
     assertThat(Dash0GcpResource.replacesTheUpstreamDetector(root, environment)).isFalse();
   }
 

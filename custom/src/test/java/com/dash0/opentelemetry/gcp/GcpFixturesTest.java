@@ -65,7 +65,7 @@ class GcpFixturesTest {
   @Test
   void findsTheFixtures() throws IOException {
     assertThat(scenarios())
-        .hasSize(25)
+        .hasSize(26)
         .contains("gce-debian12-x86", "cloud-run-service-gen2", "cloud-run-job", "gke-pod");
   }
 
