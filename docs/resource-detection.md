@@ -226,7 +226,7 @@ These run instead:
 
 - the detectors the file names under `resource.detection/development`, from the table below
 - `host`, `process` and `service`, which the distribution adds when the file does not name them
-- `dash0_aws`, which the distribution adds before `dash0_gcp` when the file does not name it
+- `dash0_aws`, which the distribution runs after the other detectors and before `dash0_gcp`, moving it there when the file names it earlier
 - `dash0_gcp`, which the distribution adds last, moving it to the end when the file names it earlier
 - the agent's own detector for `telemetry.distro.*`, whose values the Dash0 ones replace
 

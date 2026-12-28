@@ -17,7 +17,8 @@ issues: [1]
 # the document. Use pipe (|) for multiline entries.
 subtext: |
   It replaces the upstream EC2, ECS and EKS detectors, with or without a
-  configuration file. Set DASH0_AWS_RESOURCE_DETECTION=false to turn it off.
+  configuration file, and runs after the other detectors even when a file
+  names it. Set DASH0_AWS_RESOURCE_DETECTION=false to turn it off.
 
 # Optional: The change log or logs in which this entry should be included.
 # e.g. '[user]'. Include 'user' if the change is relevant to end users.
