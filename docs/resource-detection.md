@@ -201,7 +201,7 @@ That detector calls the Kubernetes API server, with a 2 second timeout, in every
 For the `azure` group, the detector to disable is `io.opentelemetry.contrib.azure.resource.AzureVmResourceProvider`.
 
 Do not use `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` to turn on one detector.
-It runs only the detectors it names, plus [`dash0_aws`](#aws), and switches off all others, including the ones that read `OTEL_SERVICE_NAME` and set `telemetry.distro.name`.
+It runs only the detectors it names, plus [`dash0_aws`](#aws) and [`dash0_gcp`](#google-cloud), and switches off all others, including the ones that read `OTEL_SERVICE_NAME` and set `telemetry.distro.name`.
 
 ## `host.id`
 
