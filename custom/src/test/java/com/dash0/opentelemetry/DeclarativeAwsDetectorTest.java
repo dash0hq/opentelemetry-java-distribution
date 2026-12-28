@@ -103,7 +103,8 @@ class DeclarativeAwsDetectorTest {
     applyDash0Settings(model, null, null, null, "true", null);
 
     assertThat(namesOf(model))
-        .containsExactly("service", "process", "host", "container", "jar", "dash0_aws", "dash0_gcp");
+        .containsExactly(
+            "service", "process", "host", "container", "jar", "dash0_aws", "dash0_gcp");
     assertThat(warnings).isEmpty();
   }
 
