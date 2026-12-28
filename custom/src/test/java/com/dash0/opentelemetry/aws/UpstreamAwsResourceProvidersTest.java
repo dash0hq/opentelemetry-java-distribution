@@ -36,6 +36,9 @@ class UpstreamAwsResourceProvidersTest {
   private static final String BEANSTALK =
       "io.opentelemetry.contrib.aws.resource.BeanstalkResourceProvider";
   private static final String DASH0 = Dash0AwsResourceProvider.class.getName();
+  private static final String GENERIC =
+      "io.opentelemetry.instrumentation.resources.ProcessResourceProvider,"
+          + "io.opentelemetry.instrumentation.resources.ContainerResourceProvider";
 
   private final Logger logger = Logger.getLogger(UpstreamAwsResourceProviders.class.getName());
   private final List<LogRecord> warnings = new ArrayList<>();
@@ -122,13 +125,61 @@ class UpstreamAwsResourceProvidersTest {
     assertThat(warnings.get(1).getParameters()).contains(EKS);
   }
 
-  @Test
-  void leavesAnEnabledListThatNamesNoReplacedProviderAlone() {
+  @ParameterizedTest
+  @ValueSource(strings = {"none", GENERIC, LAMBDA})
+  void addsTheDash0ProviderToAnEnabledListThatNamesNoReplacedProvider(String list) {
     Map<String, String> properties = new HashMap<>();
-    properties.put(ENABLED_PROVIDERS, LAMBDA);
+    properties.put(ENABLED_PROVIDERS, list);
+
+    Map<String, String> overrides = replacedWhileAwsDetectionIsOn(config(properties));
+
+    assertThat(overrides.get(ENABLED_PROVIDERS)).isEqualTo(list + "," + DASH0);
+    assertThat(overrides.get(DISABLED_PROVIDERS).split(",")).containsExactly(EC2, ECS, EKS);
+    assertThat(warnings).isEmpty();
+  }
+
+  @Test
+  void leavesAnEnabledListThatAlreadyNamesTheDash0ProviderAlone() {
+    Map<String, String> properties = new HashMap<>();
+    properties.put(ENABLED_PROVIDERS, "none," + DASH0);
 
     assertThat(replacedWhileAwsDetectionIsOn(config(properties)))
         .doesNotContainKey(ENABLED_PROVIDERS);
+  }
+
+  @Test
+  void keepsTheDash0ProviderOnWhenTheDisabledListNamesItAndLogsOneWarning() {
+    Map<String, String> properties = new HashMap<>();
+    properties.put(DISABLED_PROVIDERS, "com.example.Custom," + DASH0);
+
+    Map<String, String> overrides = replacedWhileAwsDetectionIsOn(config(properties));
+
+    assertThat(overrides.get(DISABLED_PROVIDERS).split(","))
+        .containsExactly("com.example.Custom", EC2, ECS, EKS);
+    assertThat(warnings).hasSize(1);
+    assertThat(warnings.get(0).getMessage()).contains("OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS");
+    assertThat(warnings.get(0).getParameters())
+        .containsExactly(DASH0, "DASH0_AWS_RESOURCE_DETECTION");
+  }
+
+  @ParameterizedTest
+  @ValueSource(strings = {"none", GENERIC, EC2, ECS + "," + LAMBDA})
+  void leavesTheEnabledListAsConfiguredWhileAwsDetectionIsOff(String list) {
+    Map<String, String> properties = new HashMap<>();
+    properties.put(Dash0AwsResource.SETTING_PROPERTY, "false");
+    properties.put(ENABLED_PROVIDERS, list);
+
+    assertThat(replacedWhileAwsDetectionIsOn(config(properties))).isEmpty();
+    assertThat(warnings).isEmpty();
+  }
+
+  @Test
+  void leavesTheDisabledListAsConfiguredWhileAwsDetectionIsOff() {
+    Map<String, String> properties = new HashMap<>();
+    properties.put(Dash0AwsResource.SETTING_PROPERTY, "false");
+    properties.put(DISABLED_PROVIDERS, DASH0);
+
+    assertThat(replacedWhileAwsDetectionIsOn(config(properties))).isEmpty();
     assertThat(warnings).isEmpty();
   }
 

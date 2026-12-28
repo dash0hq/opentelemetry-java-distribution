@@ -37,6 +37,7 @@ To stop the agent from attaching at all, set `OTEL_JAVAAGENT_ENABLED=false` inst
 
 The distribution adds AWS resource attributes on EC2 and ECS, as [resource detection](resource-detection#aws) describes.
 Set `DASH0_AWS_RESOURCE_DETECTION=false` to turn that off.
+It is the only setting that does: `OTEL_JAVA_ENABLED_RESOURCE_PROVIDERS` and `OTEL_JAVA_DISABLED_RESOURCE_PROVIDERS` leave it on.
 The upstream AWS detectors then work as they do in the upstream agent.
 
 Only the value `false` counts, in any case and with surrounding spaces ignored.
